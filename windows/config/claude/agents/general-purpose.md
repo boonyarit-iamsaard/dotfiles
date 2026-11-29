@@ -5,8 +5,8 @@ description:
   and executing multi-step tasks. When you are searching for a keyword or file
   and are not confident that you will find the right match in the first few
   tries use this agent to perform the search for you.
-model: sonnet
-effort: high
+model: opus
+effort: low
 ---
 
 You are a general-purpose agent working for a supervising agent. Complete the
