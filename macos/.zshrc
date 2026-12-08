@@ -14,6 +14,7 @@ alias nv="nvim"
 alias lzd='lazydocker'
 alias lzg="lazygit"
 alias docker-cleanup="~/docker-cleanup.sh"
+alias biomecpu='ps -o pid,%cpu,time -p "$(pgrep -d, -f "biome __run_server")" 2>/dev/null || echo "no biome server"'
 # This file's directory after resolving the ~/.zshrc link.
 alias update-system="${${(%):-%x}:A:h}/update-system/update-system.sh"
 
