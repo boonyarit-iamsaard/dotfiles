@@ -193,3 +193,7 @@ export SDKMAN_DIR="$HOME/.sdkman"
 
 # bun completions
 [ -s "/home/boonyarit-iamsaard/.bun/_bun" ] && source "/home/boonyarit-iamsaard/.bun/_bun"
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/boonyarit-iamsaard/.local/bin:$PATH"
