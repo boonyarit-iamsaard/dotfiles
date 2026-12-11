@@ -66,6 +66,22 @@ if (-not $Check) {
 
     Invoke-CheckedCommand -Command 'nvm' -Arguments @('install', $nodeRelease)
     Invoke-CheckedCommand -Command 'nvm' -Arguments @('use', $nodeRelease)
+
+    $activeNodeVersion = (Get-CommandOutput -Command 'node' -Arguments @('--version')).TrimStart('v')
+    if ($activeNodeVersion -notmatch "^$([regex]::Escape($nodeRelease))\.\d+\.\d+$") {
+        throw "Node.js release drift: expected '$nodeRelease.x', found 'v$activeNodeVersion'."
+    }
+
+    $nvmListOutput = Get-CommandOutput -Command 'nvm' -Arguments @('list')
+    foreach ($line in ($nvmListOutput -split '\r?\n')) {
+        if ($line -match '^\s*\*?\s*v?(?<version>\d+\.\d+\.\d+)\b') {
+            $installedVersion = $Matches.version
+            if ($installedVersion -match "^$([regex]::Escape($nodeRelease))\." -and $installedVersion -ne $activeNodeVersion) {
+                Invoke-CheckedCommand -Command 'nvm' -Arguments @('uninstall', $installedVersion)
+            }
+        }
+    }
+
     Invoke-CheckedCommand -Command 'corepack' -Arguments @('enable')
     Invoke-CheckedCommand -Command 'nvm' -Arguments @('reshim')
 }

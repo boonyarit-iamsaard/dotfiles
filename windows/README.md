@@ -17,8 +17,8 @@ listed in the root [README.md](../README.md).
 - `scripts/set-environment.ps1` persists declared user environment variables and
   `PATH` entries from `manifests/environment.json`.
 - `scripts/set-node-toolchain.ps1` installs and activates the Node.js release in
-  `manifests/node-toolchain.json`, applies the declared NVM mode, and enables
-  Corepack.
+  `manifests/node-toolchain.json`, prunes older versions in that release line,
+  applies the declared NVM mode, and enables Corepack.
 - `scripts/link-dotfiles.ps1` creates Stow-like symbolic links from Windows
   configuration locations into this repository.
 - `gh-agent/bin` wraps `gh` for agents in Git Bash (`gh`) and PowerShell
