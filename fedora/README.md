@@ -100,3 +100,59 @@ Run the unit tests from `fedora/`:
 ```bash
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+## Go toolchain
+
+Go is installed with Homebrew and pinned so routine `brew upgrade` runs do not
+change the local Go version unexpectedly. `zsh/.zshrc` puts `$HOME/go/bin` on
+`PATH`.
+
+Install and pin Go, then install the common Go developer tools:
+
+```bash
+brew install go
+brew pin go
+mkdir -p "$HOME/go/bin"
+go install golang.org/x/tools/gopls@latest
+go install github.com/go-delve/delve/cmd/dlv@latest
+go install honnef.co/go/tools/cmd/staticcheck@latest
+```
+
+Upgrade Go intentionally and refresh the tools:
+
+```bash
+brew unpin go
+brew upgrade go
+brew pin go
+go install golang.org/x/tools/gopls@latest
+go install github.com/go-delve/delve/cmd/dlv@latest
+go install honnef.co/go/tools/cmd/staticcheck@latest
+```
+
+## Java toolchain
+
+Java is managed with SDKMAN (`?rcupdate=false` keeps the installer from
+modifying the stowed `~/.zshrc` symlink). Eclipse Temurin (LTS) and Maven are
+installed through SDKMAN and pinned by version; upgrades are performed
+intentionally. `zsh/.zshrc` keeps the SDKMAN initialization block at the end of
+the file.
+
+Install SDKMAN, Eclipse Temurin 21 LTS, and Maven:
+
+```bash
+curl -fsSL "https://get.sdkman.io?rcupdate=false" | bash
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+sdk install java 21.0.11-tem
+sdk install maven 3.9.16
+sdk current
+```
+
+Print the concrete path for an installed JDK (for IDE configuration) or upgrade
+intentionally:
+
+```bash
+sdk home java 21.0.11-tem
+sdk list java
+sdk install java 25.0.3-tem
+sdk default java 25.0.3-tem
+```
