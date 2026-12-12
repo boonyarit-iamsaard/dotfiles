@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+CHECK_ONLY=0
+for arg in "$@"; do
+  case "$arg" in
+    --check)
+      CHECK_ONLY=1
+      ;;
+    -h|--help)
+      echo "Usage: $(basename "$0") [--check]"
+      exit 0
+      ;;
+    *)
+      echo "Error: Unknown argument: $arg" >&2
+      echo "Usage: $(basename "$0") [--check]" >&2
+      exit 1
+      ;;
+  esac
+done
+
+SCRIPT_PATH="$(readlink -f "$0")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+PLATFORM_ROOT="$(dirname "$SCRIPT_DIR")"
+CHECKOUT_ROOT="$(dirname "$PLATFORM_ROOT")"
+MANIFEST_PATH="$PLATFORM_ROOT/manifests/node-toolchain.json"
+PACKAGE_JSON_PATH="$CHECKOUT_ROOT/package.json"
+
+if [ ! -f "$MANIFEST_PATH" ]; then
+  echo "Error: Node toolchain manifest not found at $MANIFEST_PATH" >&2
+  exit 1
+fi
+if [ ! -f "$PACKAGE_JSON_PATH" ]; then
+  echo "Error: Root package.json not found at $PACKAGE_JSON_PATH" >&2
+  exit 1
+fi
+
+read -r NODE_RELEASE PNPM_VERSION < <(
+  python3 - "$MANIFEST_PATH" "$PACKAGE_JSON_PATH" <<'PY'
+import json
+import re
+import sys
+
+manifest_path, pkg_path = sys.argv[1], sys.argv[2]
+with open(manifest_path, "r", encoding="utf-8") as fh:
+    manifest = json.load(fh)
+with open(pkg_path, "r", encoding="utf-8") as fh:
+    pkg = json.load(fh)
+
+node_release = str(manifest.get("nodeRelease", ""))
+if not re.fullmatch(r"\d+", node_release):
+    sys.stderr.write(f"Error: Invalid nodeRelease in {manifest_path}: {node_release!r}\n")
+    sys.exit(1)
+
+package_manager = str(pkg.get("packageManager", ""))
+match = re.fullmatch(r"pnpm@(\d+\.\d+\.\d+)", package_manager)
+if not match:
+    sys.stderr.write(f"Error: Expected packageManager pnpm@<version> in {pkg_path}, found {package_manager!r}\n")
+    sys.exit(1)
+
+print(node_release, match.group(1))
+PY
+)
+
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+  echo "Error: nvm not found at $NVM_DIR/nvm.sh." >&2
+  echo "Install upstream nvm-sh/nvm into $NVM_DIR first (see fedora/README.md)." >&2
+  exit 1
+fi
+
+# nvm.sh is incompatible with set -u, so keep nounset disabled.
+# shellcheck source=/dev/null
+source "$NVM_DIR/nvm.sh"
+
+if [ "$CHECK_ONLY" -eq 0 ]; then
+  nvm install "$NODE_RELEASE"
+  nvm alias default "$NODE_RELEASE"
+  nvm use "$NODE_RELEASE"
+
+  ACTIVE_VERSION="$(node --version)"
+  if [[ ! "$ACTIVE_VERSION" =~ ^v${NODE_RELEASE}\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: Node.js release drift: expected v${NODE_RELEASE}.x.y, found $ACTIVE_VERSION" >&2
+    exit 1
+  fi
+
+  shopt -s nullglob
+  for dir in "$NVM_DIR/versions/node"/v"${NODE_RELEASE}".*; do
+    [ -d "$dir" ] || continue
+    ver="$(basename "$dir")"
+    if [ "$ver" != "$ACTIVE_VERSION" ]; then
+      nvm uninstall "$ver"
+    fi
+  done
+  shopt -u nullglob
+
+  corepack enable
+
+  NODE_BIN="$(command -v node)"
+  LOCAL_BIN_DIR="$HOME/.local/bin"
+  LOCAL_NODE_LINK="$LOCAL_BIN_DIR/node"
+  mkdir -p "$LOCAL_BIN_DIR"
+  if [ -e "$LOCAL_NODE_LINK" ] && [ ! -L "$LOCAL_NODE_LINK" ]; then
+    echo "Error: Refusing to overwrite unmanaged regular file at $LOCAL_NODE_LINK" >&2
+    exit 1
+  fi
+  ln -sfn "$NODE_BIN" "$LOCAL_NODE_LINK"
+fi
+
+if ! nvm use --silent default >/dev/null 2>&1; then
+  echo "Error: nvm default alias is missing or invalid." >&2
+  exit 1
+fi
+
+ACTIVE_VERSION="$(node --version)"
+if [[ ! "$ACTIVE_VERSION" =~ ^v${NODE_RELEASE}\. ]]; then
+  echo "Error: Node.js release drift: expected v${NODE_RELEASE}.x, found $ACTIVE_VERSION" >&2
+  exit 1
+fi
+
+if ! corepack --version >/dev/null 2>&1; then
+  echo "Error: corepack is not available on PATH." >&2
+  exit 1
+fi
+
+ACTUAL_PNPM_VERSION="$(cd "$CHECKOUT_ROOT" && pnpm --version)"
+if [ "$ACTUAL_PNPM_VERSION" != "$PNPM_VERSION" ]; then
+  echo "Error: pnpm version drift: expected $PNPM_VERSION, found $ACTUAL_PNPM_VERSION" >&2
+  exit 1
+fi
+
+NODE_BIN="$(command -v node)"
+LOCAL_NODE_LINK="$HOME/.local/bin/node"
+if [ ! -L "$LOCAL_NODE_LINK" ]; then
+  echo "Error: Expected symlink at $LOCAL_NODE_LINK" >&2
+  exit 1
+fi
+if [ "$(readlink -f "$LOCAL_NODE_LINK")" != "$(readlink -f "$NODE_BIN")" ]; then
+  echo "Error: $LOCAL_NODE_LINK points to $(readlink -f "$LOCAL_NODE_LINK"), expected $(readlink -f "$NODE_BIN")" >&2
+  exit 1
+fi
+
+echo "Node toolchain verified: Node.js $ACTIVE_VERSION, pnpm $PNPM_VERSION, ~/.local/bin/node -> $NODE_BIN."
