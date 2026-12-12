@@ -1,0 +1,5 @@
+# Local reconciliation state for scripts/update-skills.
+.skill-sync/
+
+# Bytecode from running the scripts/ test suites.
+__pycache__/
