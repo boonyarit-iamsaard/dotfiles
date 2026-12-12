@@ -233,3 +233,20 @@ sudo usermod -aG docker "$USER"
 Log out and back in (or run `newgrp docker`) for group membership to take
 effect. Use `docker-cleanup` (`~/docker-cleanup.sh`) to prune containers,
 volumes, networks, and builder cache.
+
+### Waydroid alongside Docker
+
+Docker sets the `FORWARD` policy to `DROP`, which blocks Waydroid's `waydroid0`
+bridge from reaching the internet (Android reaches the host but nothing beyond).
+`waydroid/docker-waydroid.conf` is a `docker.service` drop-in that allows
+`waydroid0` in the `DOCKER-USER` chain each time Docker starts. It installs into
+`/etc`, so it is not a Stow package:
+
+```bash
+sudo install -Dm644 ~/dotfiles/fedora/waydroid/docker-waydroid.conf /etc/systemd/system/docker.service.d/waydroid.conf
+sudo systemctl daemon-reload && sudo systemctl restart docker
+sudo ~/dotfiles/fedora/waydroid/check-network
+```
+
+`check-network` pings the gateway, an IP, and a hostname from inside Android,
+prints the host's forward and NAT rules, and exits 1 if any check fails.

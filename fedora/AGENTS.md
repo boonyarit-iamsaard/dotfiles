@@ -15,6 +15,9 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
 - `git/`, `zsh/`, `bin/`, `docker-cleanup/`, `update-system/`, `gh-agent/`,
   `agents/`, and `claude/` are GNU Stow packages targeting `$HOME`; `config/` is
   a GNU Stow package targeting `$HOME/.config` (stowed with `--no-folding`).
+- `waydroid/` is not a Stow package: `docker-waydroid.conf` installs into
+  `/etc/systemd/system/docker.service.d/` (see the README's Docker Engine
+  section), and `check-network` runs from the checkout with `sudo`.
 - `scripts/update-skills` reconciles `agents/.agents/skills` and
   `claude/.claude/skills` from `shared/skills/skills.json` and
   `~/workspace/skills` (`--check` verifies without modifying anything).

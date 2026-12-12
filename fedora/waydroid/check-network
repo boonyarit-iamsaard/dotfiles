@@ -1,0 +1,12 @@
+#!/bin/sh
+# Check Waydroid's network from inside Android; exits 1 if any check fails. Run with sudo.
+echo "== inside Android =="
+result=$(waydroid shell -- sh -c '
+  ping -c1 -W2 192.168.240.1 >/dev/null 2>&1 && echo "GW ok" || echo "GW FAIL";
+  ping -c1 -W2 1.1.1.1      >/dev/null 2>&1 && echo "IP ok" || echo "IP FAIL";
+  ping -c1 -W2 google.com   >/dev/null 2>&1 && echo "DNS ok" || echo "DNS FAIL"')
+echo "$result"
+echo "== host forward/nat =="
+iptables -S FORWARD 2>&1 | head -5
+nft list ruleset 2>/dev/null | grep -nE 'policy drop|masquerade|waydroid|192.168.240' | head -30
+echo "$result" | grep -q 'ok' && ! echo "$result" | grep -q FAIL
