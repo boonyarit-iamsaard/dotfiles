@@ -8,11 +8,11 @@ Install GNU Stow and upstream `nvm` (without letting the installer edit
 `~/.zshrc`):
 
 ```bash
-brew install stow lazygit
+brew install stow lazygit starship
 PROFILE=/dev/null curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 ```
 
-## Git, Zsh, Bin, LazyGit, and kitty (GNU Stow)
+## Git, Zsh, Bin, Starship, LazyGit, and kitty (GNU Stow)
 
 The `git` Stow package links `~/.gitconfig` to `fedora/git/.gitconfig`, which
 includes `~/dotfiles/shared/gitconfig` (`core.symlinks=true`) and then
@@ -73,12 +73,15 @@ Verify without making changes:
 ~/dotfiles/fedora/scripts/set-node-toolchain --check
 ```
 
-## Themes (LazyGit and kitty)
+## Themes (Starship, LazyGit, and kitty)
 
 The active theme choice stays outside the checkout at
 `${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme` (default:
 `catppuccin-macchiato`):
 
+- **Starship:** `set-theme --env` sets `STARSHIP_CONFIG` to the stowed
+  `~/.config/starship.<theme>.toml` symlink (from `shared/themes/starship/`),
+  and `zsh/.zshrc` initializes the prompt with `starship init zsh`.
 - **LazyGit:** uses the shared base config (`shared/config/lazygit/config.yml`)
   and selects the active theme via `LG_CONFIG_FILE` in `zsh/.zshrc`.
 - **kitty:** `set-theme` generates `~/.config/kitty/kitty.conf` to include the
@@ -89,7 +92,7 @@ The active theme choice stays outside the checkout at
 ```bash
 set-theme --list                # list available themes (* marks active)
 set-theme catppuccin-mocha      # switch and save theme
-set-theme --check               # verify links, kitty.conf, and LG_CONFIG_FILE
+set-theme --check               # verify links, kitty.conf, STARSHIP_CONFIG, and LG_CONFIG_FILE
 ```
 
 Run the unit tests from `fedora/`:

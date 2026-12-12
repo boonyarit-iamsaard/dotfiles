@@ -13,9 +13,9 @@ platform tools, Neovim included.
 macOS and WSL link the btop, lazydocker, lazygit, Neovim and tmux folders here.
 Windows uses the LazyGit variants through `LG_CONFIG_FILE`, links the btop
 themes through its manifest, and has `set-theme` write the active shared
-LazyDocker variant into the installed config. macOS's and WSL's shell startup
-point `STARSHIP_CONFIG` at the active theme's starship file here; both platforms
-use the shared Dark 2026 hand port.
+LazyDocker variant into the installed config. macOS's, WSL's, and Fedora's shell
+startup point `STARSHIP_CONFIG` at the active theme's starship file here; all
+three platforms use the shared Dark 2026 hand port.
 
 | Folder        | Tool                                                    |
 | ------------- | ------------------------------------------------------- |

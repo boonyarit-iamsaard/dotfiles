@@ -16,8 +16,8 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
   is a GNU Stow package targeting `$HOME/.config` (stowed with `--no-folding`).
 - `scripts/set-theme` manages this machine's active theme state outside the
   checkout (`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme`), exports
-  `LG_CONFIG_FILE` on shell startup (`--env`), and generates
-  `~/.config/kitty/kitty.conf` from `config/kitty/base.conf`.
+  `STARSHIP_CONFIG` and `LG_CONFIG_FILE` on shell startup (`--env`), and
+  generates `~/.config/kitty/kitty.conf` from `config/kitty/base.conf`.
 - `git/.gitconfig` includes `~/dotfiles/shared/gitconfig` for `core.symlinks`
   and `~/.gitconfig.local` for machine-local identity and settings.
 
@@ -44,7 +44,7 @@ After changing manifests, scripts, or Stow packages in `fedora/`:
 2. Run `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 3. Run `scripts/set-node-toolchain --check` and `set-theme --check`.
 4. Verify managed links
-   (`readlink ~/.zshrc ~/.gitconfig ~/.config/lazygit/config.yml ~/.config/kitty/base.conf ~/.local/bin/set-theme CLAUDE.md`)
+   (`readlink ~/.zshrc ~/.gitconfig ~/.config/lazygit/config.yml ~/.config/kitty/base.conf ~/.config/starship.catppuccin-macchiato.toml ~/.local/bin/set-theme CLAUDE.md`)
    and `git config --show-origin --get core.symlinks`.
 5. After changing JSON, JSONC, or Markdown, run `pnpm install --frozen-lockfile`
    and `pnpm format:check` from the repo root, then `git diff --check`.
