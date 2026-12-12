@@ -8,7 +8,7 @@ Install GNU Stow and upstream `nvm` (without letting the installer edit
 `~/.zshrc`):
 
 ```bash
-brew install stow lazygit starship lazydocker neovim fd fzf tree-sitter-cli
+brew install stow lazygit starship lazydocker neovim fd fzf tree-sitter-cli gh
 PROFILE=/dev/null curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 ```
 
@@ -32,7 +32,7 @@ mv -n ~/.zshrc ~/.local/state/dotfiles/backups/zshrc.pre-stow
 mv -n ~/.config/kitty/kitty.conf ~/.config/kitty/current-theme.conf ~/.local/state/dotfiles/backups/kitty.pre-stow/
 cd ~/dotfiles/fedora
 stow --no-folding --restow --target="$HOME/.config" config
-stow --restow --target="$HOME" git zsh bin docker-cleanup update-system
+stow --restow --target="$HOME" git zsh bin docker-cleanup update-system gh-agent
 ~/dotfiles/fedora/scripts/set-theme
 ```
 
@@ -209,6 +209,13 @@ plugin at user scope with:
 ```bash
 ~/dotfiles/fedora/scripts/sync-agent-plugins
 ```
+
+### `gh-agent` wrapper
+
+`gh-agent` installs `~/.local/bin/gh`, which reads a fine-grained token from
+`~/.config/gh-agent/token` (and a classic token from
+`~/.config/gh-agent/project-token` for `gh project ...`) without keeping `gh`
+logged in globally. See `fedora/gh-agent/.local/bin/gh` for token scopes.
 
 ## Docker Engine
 

@@ -12,9 +12,9 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
   release via `nvm`, prunes older versions on that release line, enables
   Corepack, maintains `~/.local/bin/node`, and verifies `node`, `corepack`, and
   `pnpm`. Pass `--check` to verify without modifying anything.
-- `git/`, `zsh/`, `bin/`, `docker-cleanup/`, `update-system/`, `agents/`, and
-  `claude/` are GNU Stow packages targeting `$HOME`; `config/` is a GNU Stow
-  package targeting `$HOME/.config` (stowed with `--no-folding`).
+- `git/`, `zsh/`, `bin/`, `docker-cleanup/`, `update-system/`, `gh-agent/`,
+  `agents/`, and `claude/` are GNU Stow packages targeting `$HOME`; `config/` is
+  a GNU Stow package targeting `$HOME/.config` (stowed with `--no-folding`).
 - `scripts/update-skills` reconciles `agents/.agents/skills` and
   `claude/.claude/skills` from `shared/skills/skills.json` and
   `~/workspace/skills` (`--check` verifies without modifying anything).
