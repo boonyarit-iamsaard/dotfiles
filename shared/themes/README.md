@@ -53,12 +53,13 @@ Posh on Windows.
   [`dark_modern.json`](https://github.com/microsoft/vscode/blob/main/extensions/theme-defaults/themes/dark_modern.json)
   and its registered dark defaults, each colour commented with its VS Code key.
 
-`macos/scripts/test_theme_extras.py` and `wsl/scripts/test_theme_extras.py`
-check the vendored files against their pins. The Catppuccin check downloads from
-GitHub and skips when offline. macOS's superfile Catppuccin themes are not
-shared: they live in `macos/.config/superfile/theme/`, pinned to superfile's own
-repo in `macos/.config/superfile/upstream.json`, and the macOS test checks them
-the same way.
+`macos/scripts/test_theme_extras.py`, `wsl/scripts/test_theme_extras.py`, and
+`fedora/scripts/test_theme_extras.py` check the vendored files against their
+pins. The Catppuccin check downloads from GitHub and skips when offline. macOS's
+superfile Catppuccin themes are not shared: they live in
+`macos/.config/superfile/theme/`, pinned to superfile's own repo in
+`macos/.config/superfile/upstream.json`, and the macOS test checks them the same
+way.
 
 ## Refresh a vendored file
 

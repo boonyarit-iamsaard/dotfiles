@@ -32,7 +32,7 @@ mv -n ~/.zshrc ~/.local/state/dotfiles/backups/zshrc.pre-stow
 mv -n ~/.config/kitty/kitty.conf ~/.config/kitty/current-theme.conf ~/.local/state/dotfiles/backups/kitty.pre-stow/
 cd ~/dotfiles/fedora
 stow --no-folding --restow --target="$HOME/.config" config
-stow --restow --target="$HOME" git zsh bin docker-cleanup
+stow --restow --target="$HOME" git zsh bin docker-cleanup update-system
 ~/dotfiles/fedora/scripts/set-theme
 ```
 
@@ -109,6 +109,15 @@ Run the unit tests from `fedora/`:
 ```bash
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+## Maintenance scripts
+
+`update-system` (`~/update-system.sh`) and `docker-cleanup`
+(`~/docker-cleanup.sh`) share `scripts/lib/step-runner.zsh`: each prints a step
+summary and exits 1 when any error-severity step failed (warnings don't affect
+the exit status). `update-system` updates DNF, Homebrew (skipping pinned
+formulas like Go), Node.js via `set-node-toolchain`, SDKMAN itself (leaving
+pinned JDK/Maven unchanged), agent skills, and Claude plugins.
 
 ## Go toolchain
 
