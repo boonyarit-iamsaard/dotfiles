@@ -80,7 +80,14 @@ if [ "$CHECK_ONLY" -eq 0 ]; then
   nvm alias default "$NODE_RELEASE"
   nvm use "$NODE_RELEASE"
 
-  ACTIVE_VERSION="$(node --version)"
+  NODE_BIN="$(nvm which "$NODE_RELEASE")"
+  if [ ! -x "$NODE_BIN" ]; then
+    echo "Error: nvm did not resolve an executable node binary ($NODE_BIN)." >&2
+    exit 1
+  fi
+  export PATH="$(dirname "$NODE_BIN"):$PATH"
+
+  ACTIVE_VERSION="$("$NODE_BIN" --version)"
   if [[ ! "$ACTIVE_VERSION" =~ ^v${NODE_RELEASE}\.[0-9]+\.[0-9]+$ ]]; then
     echo "Error: Node.js release drift: expected v${NODE_RELEASE}.x.y, found $ACTIVE_VERSION" >&2
     exit 1
@@ -98,10 +105,13 @@ if [ "$CHECK_ONLY" -eq 0 ]; then
 
   corepack enable
 
-  NODE_BIN="$(command -v node)"
   LOCAL_BIN_DIR="$HOME/.local/bin"
   LOCAL_NODE_LINK="$LOCAL_BIN_DIR/node"
   mkdir -p "$LOCAL_BIN_DIR"
+  if [ "$NODE_BIN" = "$LOCAL_NODE_LINK" ]; then
+    echo "Error: Refusing to link $LOCAL_NODE_LINK to itself." >&2
+    exit 1
+  fi
   if [ -e "$LOCAL_NODE_LINK" ] && [ ! -L "$LOCAL_NODE_LINK" ]; then
     echo "Error: Refusing to overwrite unmanaged regular file at $LOCAL_NODE_LINK" >&2
     exit 1
@@ -114,7 +124,14 @@ if ! nvm use --silent default >/dev/null 2>&1; then
   exit 1
 fi
 
-ACTIVE_VERSION="$(node --version)"
+NODE_BIN="$(nvm which default)"
+if [ ! -x "$NODE_BIN" ]; then
+  echo "Error: nvm default alias did not resolve an executable node binary ($NODE_BIN)." >&2
+  exit 1
+fi
+export PATH="$(dirname "$NODE_BIN"):$PATH"
+
+ACTIVE_VERSION="$("$NODE_BIN" --version)"
 if [[ ! "$ACTIVE_VERSION" =~ ^v${NODE_RELEASE}\. ]]; then
   echo "Error: Node.js release drift: expected v${NODE_RELEASE}.x, found $ACTIVE_VERSION" >&2
   exit 1
@@ -131,7 +148,6 @@ if [ "$ACTUAL_PNPM_VERSION" != "$PNPM_VERSION" ]; then
   exit 1
 fi
 
-NODE_BIN="$(command -v node)"
 LOCAL_NODE_LINK="$HOME/.local/bin/node"
 if [ ! -L "$LOCAL_NODE_LINK" ]; then
   echo "Error: Expected symlink at $LOCAL_NODE_LINK" >&2
