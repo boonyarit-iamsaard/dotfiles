@@ -10,13 +10,13 @@ each machine and applied by `windows/scripts/set-theme.ps1` (see
 `macos/scripts/set-theme`, WSL's `wsl/scripts/set-theme`, and Fedora's
 `fedora/scripts/set-theme` drive their platform tools, Neovim included.
 
-macOS and WSL link the btop, lazydocker, lazygit, Neovim and tmux folders here.
-Windows uses the LazyGit variants through `LG_CONFIG_FILE`, links the btop
-themes through its manifest, and has `set-theme` write the active shared
-LazyDocker variant into the installed config (Fedora does the same for
-LazyDocker). macOS's, WSL's, and Fedora's shell startup point `STARSHIP_CONFIG`
-at the active theme's starship file here; all three platforms use the shared
-Dark 2026 hand port.
+macOS and WSL link the btop, lazydocker, lazygit, Neovim and tmux folders here
+(Fedora links btop, lazydocker, lazygit, and Neovim). Windows uses the LazyGit
+variants through `LG_CONFIG_FILE`, links the btop themes through its manifest,
+and has `set-theme` write the active shared LazyDocker variant into the
+installed config (Fedora does the same for LazyDocker). macOS's, WSL's, and
+Fedora's shell startup point `STARSHIP_CONFIG` at the active theme's starship
+file here; all three platforms use the shared Dark 2026 hand port.
 
 | Folder        | Tool                                                    |
 | ------------- | ------------------------------------------------------- |

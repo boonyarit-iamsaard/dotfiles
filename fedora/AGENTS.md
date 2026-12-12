@@ -22,10 +22,10 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
   pinned in `shared/skills/skills.json`.
 - `scripts/set-theme` manages this machine's active theme state outside the
   checkout (`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme`), exports
-  `STARSHIP_CONFIG` and `LG_CONFIG_FILE` on shell startup (`--env`), and
-  generates `~/.config/lazydocker/config.yml`,
-  `~/.config/nvim/lua/active_theme.lua`, and `~/.config/kitty/kitty.conf` from
-  their tracked bases.
+  `STARSHIP_CONFIG` and `LG_CONFIG_FILE` on shell startup (`--env`), updates
+  `color_theme` in `~/.config/btop/btop.conf`, and generates
+  `~/.config/lazydocker/config.yml`, `~/.config/nvim/lua/active_theme.lua`, and
+  `~/.config/kitty/kitty.conf` from their tracked bases.
 - `git/.gitconfig` includes `~/dotfiles/shared/gitconfig` for `core.symlinks`
   and `~/.gitconfig.local` for machine-local identity and settings.
 

@@ -12,7 +12,7 @@ brew install stow lazygit starship lazydocker neovim fd fzf tree-sitter-cli
 PROFILE=/dev/null curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 ```
 
-## Git, Zsh, Bin, Starship, LazyGit, LazyDocker, Neovim, and kitty (GNU Stow)
+## Git, Zsh, Bin, Starship, LazyGit, LazyDocker, Neovim, btop, and kitty (GNU Stow)
 
 The `git` Stow package links `~/.gitconfig` to `fedora/git/.gitconfig`, which
 includes `~/dotfiles/shared/gitconfig` (`core.symlinks=true`) and then
@@ -90,10 +90,13 @@ The active theme choice stays outside the checkout at
 - **Neovim:** `set-theme` generates `~/.config/nvim/lua/active_theme.lua`;
   Catppuccin selects its built-in variant, while Dark 2026 and Default Dark
   Modern import shared specs from `shared/themes/nvim/`.
+- **btop:** `set-theme` updates only `color_theme` in `~/.config/btop/btop.conf`
+  (preserving user settings), pointing at the stowed `themes/` symlink.
 - **kitty:** `set-theme` generates `~/.config/kitty/kitty.conf` to include the
   stowed `base.conf` (`config/kitty/base.conf`) and the active theme under
-  `themes/`. Press `Ctrl+Shift+F5` in kitty to reload its config after
-  switching.
+  `themes/`. `base.conf` also provides tmux-style `Ctrl+s` leader bindings for
+  splits, pane navigation, and tabs. Press `Ctrl+Shift+F5` (or `Ctrl+s` then
+  `r`) in kitty to reload its config after switching.
 
 ```bash
 set-theme --list                # list available themes (* marks active)
