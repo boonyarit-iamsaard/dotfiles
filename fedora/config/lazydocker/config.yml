@@ -1,0 +1,4 @@
+# Theme variant contract: between markers, copy themes/<name>.yml exactly,
+# removing only its leading comment lines and blank lines.
+# >>> theme
+# <<< theme

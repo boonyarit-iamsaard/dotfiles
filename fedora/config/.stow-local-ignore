@@ -16,3 +16,4 @@ _darcs
 ^/LICENSE.*
 ^/COPYING
 ^/kitty/upstream\.json$
+^/lazydocker/config\.yml$
