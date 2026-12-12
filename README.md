@@ -8,6 +8,7 @@ config; contributions are not accepted.
 | [`windows/`](windows/) | Native Windows | [windows/README.md](windows/README.md) |
 | [`macos/`](macos/)     | macOS          | [macos/README.md](macos/README.md)     |
 | [`wsl/`](wsl/)         | WSL            | [wsl/README.md](wsl/README.md)         |
+| [`fedora/`](fedora/)   | Fedora         | [fedora/README.md](fedora/README.md)   |
 
 Start with the README of your platform's folder. Each machine links its setup
 from its own folder in this one checkout.

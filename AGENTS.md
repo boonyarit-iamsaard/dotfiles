@@ -8,6 +8,7 @@ folder for the platform you are changing and follow its guide:
 | `windows/` | Native Windows | [windows/AGENTS.md](windows/AGENTS.md) |
 | `macos/`   | macOS          | [macos/README.md](macos/README.md)     |
 | `wsl/`     | WSL            | [wsl/README.md](wsl/README.md)         |
+| `fedora/`  | Fedora         | [fedora/AGENTS.md](fedora/AGENTS.md)   |
 
 `macos/` and `wsl/` have no agent guide of their own yet; follow their README.
 Every platform tracks `main` and runs from its own folder. The migration plan is

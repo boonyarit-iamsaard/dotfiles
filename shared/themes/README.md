@@ -28,7 +28,8 @@ use the shared Dark 2026 hand port.
 | `vscode/`     | the VS Code theme Dark 2026 started from                |
 
 Tools only one platform uses keep their theme files in that platform's folder:
-Ghostty and superfile on macOS, Windows Terminal and Oh My Posh on Windows.
+Ghostty and superfile on macOS, kitty on Fedora, and Windows Terminal and Oh My
+Posh on Windows.
 
 ## Where each file comes from
 
