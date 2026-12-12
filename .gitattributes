@@ -7,4 +7,6 @@ shared/themes/btop/catppuccin-macchiato.theme -text -whitespace
 shared/themes/lazygit/catppuccin-macchiato.yml -text -whitespace
 macos/.config/superfile/theme/catppuccin-mocha.toml -text -whitespace
 macos/.config/superfile/theme/catppuccin-macchiato.toml -text -whitespace
+fedora/config/kitty/themes/catppuccin-mocha.conf -text -whitespace
+fedora/config/kitty/themes/catppuccin-macchiato.conf -text -whitespace
 windows/config/windows-terminal/dark-2026.json -text -whitespace

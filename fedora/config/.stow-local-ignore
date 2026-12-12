@@ -1,0 +1,18 @@
+# Preserve GNU Stow's built-in version-control and backup exclusions.
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING
+^/kitty/upstream\.json$
