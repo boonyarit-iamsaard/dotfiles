@@ -7,6 +7,7 @@ import argparse
 import os
 import re
 import shlex
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -19,6 +20,7 @@ THEME_FILES = {
     "LazyGit": "config/lazygit/themes/{}.yml",
     "LazyDocker": "config/lazydocker/themes/{}.yml",
     "Neovim": "config/nvim/lua/themes/{}",
+    "btop": "config/btop/themes/{}.theme",
     "kitty": "config/kitty/themes/{}.conf",
 }
 HOME_THEME_FILES = {
@@ -26,6 +28,7 @@ HOME_THEME_FILES = {
     "LazyGit": ".config/lazygit/themes/{}.yml",
     "LazyDocker": ".config/lazydocker/themes/{}.yml",
     "Neovim": ".config/nvim/lua/themes/{}",
+    "btop": ".config/btop/themes/{}.theme",
     "kitty": ".config/kitty/themes/{}.conf",
 }
 NEOVIM_BUILT_INS = {"catppuccin-macchiato", "catppuccin-mocha"}
@@ -33,6 +36,8 @@ SHELL_TOOLS = ("Starship", "LazyGit")
 LAZYDOCKER_BASE = "config/lazydocker/config.yml"
 NVIM_BASE = "config/nvim/lua/plugins/colorscheme.lua"
 NVIM_COLORSCHEMES = {"default-dark-modern": "vscode"}
+HOME_BTOP_CONFIG = ".config/btop/btop.conf"
+COLOR_THEME = re.compile(r"(?m)^color_theme\s*=[^\r\n]*")
 KITTY_BASE = "config/kitty/base.conf"
 
 
@@ -243,6 +248,34 @@ def assert_owned(root: Path, home: Path, target: str) -> None:
             )
 
 
+def btop_config(root: Path, home: Path, name: str) -> str | None:
+    """Return btop's config with only its color_theme line changed."""
+    path = home / HOME_BTOP_CONFIG
+    assert_safe_parent(root, home, path)
+    if path.is_symlink():
+        raise ThemeError(
+            f"{path} is a link that set-theme does not manage. Move it aside, then rerun set-theme."
+        )
+    if path.exists() and not path.is_file():
+        raise ThemeError(
+            f"{path} is not a file that set-theme manages. Move it aside, then rerun set-theme."
+        )
+    if path.is_file():
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise ThemeError(
+                f"{path} cannot be read ({error}). Move it aside, then rerun set-theme."
+            ) from error
+        line = f'color_theme = "{name}"'
+        if COLOR_THEME.search(text):
+            return COLOR_THEME.sub(lambda _: line, text)
+        return text.rstrip("\r\n") + f"\n{line}\n"
+    if path.parent.is_dir():
+        return f'color_theme = "{name}"\n'
+    return None
+
+
 def write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(
@@ -301,6 +334,23 @@ def check_generated_configs(root: Path, home: Path, name: str) -> list[str]:
     return failures
 
 
+def check_btop(home: Path, name: str) -> list[str]:
+    failures: list[str] = []
+    btop = home / HOME_BTOP_CONFIG
+    if btop.is_symlink():
+        failures.append(f"{btop} is still a link, not btop's own file; run set-theme.")
+    elif btop.is_file():
+        try:
+            text = btop.read_bytes().decode("utf-8", "replace")
+        except OSError:
+            text = ""
+        if not re.search(rf'(?m)^color_theme\s*=\s*"{re.escape(name)}"\s*$', text):
+            failures.append(
+                f"{btop} does not use active theme '{name}'; close btop, then run set-theme."
+            )
+    return failures
+
+
 def check_shell_exports(home: Path, name: str) -> list[str]:
     failures: list[str] = []
     for key, value in shell_exports(home, name).items():
@@ -317,6 +367,7 @@ def check(root: Path, home: Path) -> tuple[str, list[str]]:
     failures = [
         *check_theme_files(root, home, name),
         *check_generated_configs(root, home, name),
+        *check_btop(home, name),
         *check_shell_exports(home, name),
     ]
     return name, failures
@@ -345,10 +396,30 @@ def apply(root: Path, home: Path, name: str, save: bool) -> None:
     configs = generated(root, name)
     for target in configs:
         assert_owned(root, home, target)
+    btop = btop_config(root, home, name)
     if save:
         assert_state_safe(root, home)
     for target, content in configs.items():
         write(home / target, content)
+    if btop is None:
+        print(
+            f"warning: btop has no config folder {(home / HOME_BTOP_CONFIG).parent}; install btop, then rerun set-theme.",
+            file=sys.stderr,
+        )
+    else:
+        try:
+            running = (
+                subprocess.run(["pgrep", "-x", "btop"], capture_output=True).returncode
+                == 0
+            )
+        except OSError:
+            running = False
+        if running:
+            print(
+                "warning: btop is running and rewrites its config on exit; close it, then rerun set-theme.",
+                file=sys.stderr,
+            )
+        write(home / HOME_BTOP_CONFIG, btop)
     if save:
         path = state_path(home)
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -75,6 +75,13 @@ def link_configs(home: Path) -> None:
         os.path.relpath(nvim_themes_src, nvim_lua_dir)
     )
 
+    btop_dir = home / ".config/btop"
+    btop_dir.mkdir(parents=True, exist_ok=True)
+    btop_src = FEDORA_ROOT / "config/btop"
+    (btop_dir / "themes").symlink_to(
+        os.path.relpath(btop_src / "themes", btop_dir)
+    )
+
     kitty_dir = home / ".config/kitty"
     kitty_themes_dir = kitty_dir / "themes"
     kitty_themes_dir.mkdir(parents=True, exist_ok=True)
@@ -149,6 +156,14 @@ class SetThemeTests(unittest.TestCase):
             )
             self.assertIn('flavour = "macchiato"', nvim_content)
 
+            btop_conf = home / ".config/btop/btop.conf"
+            self.assertTrue(btop_conf.is_file())
+            self.assertFalse(btop_conf.is_symlink())
+            self.assertEqual(
+                btop_conf.read_text(encoding="utf-8"),
+                'color_theme = "catppuccin-macchiato"\n',
+            )
+
             code, out, err = run_cli(home, "--env")
             self.assertEqual(code, 0, err)
             expected_starship = str(home / ".config/starship.catppuccin-macchiato.toml")
@@ -180,6 +195,7 @@ class SetThemeTests(unittest.TestCase):
             self.assertIn("kitty base config", out)
             self.assertIn("LazyGit theme file", out)
             self.assertIn("LazyDocker theme file", out)
+            self.assertIn("btop theme file", out)
             self.assertIn("kitty theme file", out)
             self.assertIn("config.yml does not match active theme", out)
             self.assertIn("active_theme.lua does not match active theme", out)
@@ -192,6 +208,9 @@ class SetThemeTests(unittest.TestCase):
             home = Path(tmp)
             link_configs(home)
 
+            (home / ".config/btop/btop.conf").write_text(
+                'vim_keys = true\ncolor_theme = "Default"\n', encoding="utf-8"
+            )
             expected_nvim = {
                 "catppuccin-macchiato": 'flavour = "macchiato"',
                 "catppuccin-mocha": 'flavour = "mocha"',
@@ -218,6 +237,11 @@ class SetThemeTests(unittest.TestCase):
                     encoding="utf-8"
                 )
                 self.assertIn(expected_nvim[theme], nvim_conf)
+                btop_conf = (home / ".config/btop/btop.conf").read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn("vim_keys = true", btop_conf)
+                self.assertIn(f'color_theme = "{theme}"', btop_conf)
                 expected_starship = str(home / f".config/starship.{theme}.toml")
                 expected_lg = (
                     f"{home / '.config/lazygit/config.yml'},"
