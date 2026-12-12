@@ -11,6 +11,8 @@ macos/.config/nvim/lazy-lock.json
 macos/.config/nvim/lazyvim.json
 wsl/config/nvim/lazy-lock.json
 wsl/config/nvim/lazyvim.json
+fedora/config/nvim/lazy-lock.json
+fedora/config/nvim/lazyvim.json
 
 # TPM plugins are third-party clones, tracked only as gitlinks.
 wsl/tmux/.tmux/plugins/

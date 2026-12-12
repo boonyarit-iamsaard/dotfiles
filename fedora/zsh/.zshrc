@@ -69,6 +69,7 @@ fi
 alias docker-cleanup="~/docker-cleanup.sh"
 alias lzd="lazydocker"
 alias lzg="lazygit"
+alias nv="nvim"
 alias waydroid-settings='waydroid app launch com.android.settings'
 
 # ---------------------------------------------------------------------------
