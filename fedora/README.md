@@ -8,11 +8,11 @@ Install GNU Stow and upstream `nvm` (without letting the installer edit
 `~/.zshrc`):
 
 ```bash
-brew install stow lazygit starship lazydocker
+brew install stow lazygit starship lazydocker neovim fd fzf tree-sitter-cli
 PROFILE=/dev/null curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 ```
 
-## Git, Zsh, Bin, Starship, LazyGit, LazyDocker, and kitty (GNU Stow)
+## Git, Zsh, Bin, Starship, LazyGit, LazyDocker, Neovim, and kitty (GNU Stow)
 
 The `git` Stow package links `~/.gitconfig` to `fedora/git/.gitconfig`, which
 includes `~/dotfiles/shared/gitconfig` (`core.symlinks=true`) and then
@@ -87,6 +87,9 @@ The active theme choice stays outside the checkout at
 - **LazyDocker:** `set-theme` writes `~/.config/lazydocker/config.yml` from
   `config/lazydocker/config.yml` and the active variant under
   `shared/themes/lazydocker/`.
+- **Neovim:** `set-theme` generates `~/.config/nvim/lua/active_theme.lua`;
+  Catppuccin selects its built-in variant, while Dark 2026 and Default Dark
+  Modern import shared specs from `shared/themes/nvim/`.
 - **kitty:** `set-theme` generates `~/.config/kitty/kitty.conf` to include the
   stowed `base.conf` (`config/kitty/base.conf`) and the active theme under
   `themes/`. Press `Ctrl+Shift+F5` in kitty to reload its config after

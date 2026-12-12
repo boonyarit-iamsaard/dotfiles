@@ -7,8 +7,8 @@ manifest paths. Each platform keeps its own base config and chooses its own
 active theme; there is no shared switch. On Windows the active theme is local to
 each machine and applied by `windows/scripts/set-theme.ps1` (see
 [ADR 0004](../../docs/adr/0004-active-theme-local-per-machine.md)). macOS's
-`macos/scripts/set-theme` and WSL's `wsl/scripts/set-theme` drive all their
-platform tools, Neovim included.
+`macos/scripts/set-theme`, WSL's `wsl/scripts/set-theme`, and Fedora's
+`fedora/scripts/set-theme` drive their platform tools, Neovim included.
 
 macOS and WSL link the btop, lazydocker, lazygit, Neovim and tmux folders here.
 Windows uses the LazyGit variants through `LG_CONFIG_FILE`, links the btop

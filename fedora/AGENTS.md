@@ -23,8 +23,9 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
 - `scripts/set-theme` manages this machine's active theme state outside the
   checkout (`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme`), exports
   `STARSHIP_CONFIG` and `LG_CONFIG_FILE` on shell startup (`--env`), and
-  generates `~/.config/lazydocker/config.yml` and `~/.config/kitty/kitty.conf`
-  from their tracked bases.
+  generates `~/.config/lazydocker/config.yml`,
+  `~/.config/nvim/lua/active_theme.lua`, and `~/.config/kitty/kitty.conf` from
+  their tracked bases.
 - `git/.gitconfig` includes `~/dotfiles/shared/gitconfig` for `core.symlinks`
   and `~/.gitconfig.local` for machine-local identity and settings.
 
