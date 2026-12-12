@@ -156,3 +156,38 @@ sdk list java
 sdk install java 25.0.3-tem
 sdk default java 25.0.3-tem
 ```
+
+## Agent skills
+
+Skills come from one manifest, `shared/skills/skills.json` (see
+[shared/skills/README.md](../shared/skills/README.md) and
+[ADR 0002](../docs/adr/0002-skills-shared-from-one-manifest.md)):
+
+- Upstream skills from the owner's fork of Matt Pocock's skills, in a read-only
+  checkout at `~/workspace/skills`.
+- Personal skills (`commit-message`, `edit-prose`, `runbook`, `tutorial`,
+  `typescript-house-style`), kept once under `shared/skills/` (`edit-prose`
+  links its rules from `~/workspace/personal/humanizer`).
+- Vendored skills (`impeccable`, `ponytail`), kept under `shared/skills/vendor/`
+  at the pins the manifest records.
+
+The `agents` and `claude` Stow packages hold only flattened, relative symlinks:
+into the checkout for upstream skills and into `shared/skills/` for the rest.
+
+Update the checkout and reconcile both consumers with:
+
+```bash
+~/dotfiles/fedora/scripts/update-skills
+```
+
+Use `--dry-run` to preview changes and `--check` in diagnostics.
+
+### Agent plugins
+
+Claude Code plugins are pinned under `plugins.claude` in
+`shared/skills/skills.json`. Sync the pinned marketplace and install/update the
+plugin at user scope with:
+
+```bash
+~/dotfiles/fedora/scripts/sync-agent-plugins
+```
