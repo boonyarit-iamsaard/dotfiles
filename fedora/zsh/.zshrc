@@ -18,6 +18,7 @@ source "$ZSH/oh-my-zsh.sh"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
 
 export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/go/bin:$PATH"
 
 # ---------------------------------------------------------------------------
 # Tooling and prompt
@@ -72,3 +73,11 @@ alias waydroid-settings='waydroid app launch com.android.settings'
 # Key bindings
 # ---------------------------------------------------------------------------
 bindkey jj vi-cmd-mode
+
+# ---------------------------------------------------------------------------
+# SDKMAN
+# ---------------------------------------------------------------------------
+# Initialise SDKMAN. This block must remain at the end of the file for SDKMAN
+# to function correctly.
+export SDKMAN_DIR="$HOME/.sdkman"
+[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
