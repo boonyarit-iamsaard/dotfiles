@@ -15,14 +15,16 @@ from pathlib import Path
 DEFAULT_THEME = "catppuccin-macchiato"
 NAME = re.compile(r"[a-z0-9-]+")
 THEME_FILES = {
+    "Starship": "config/starship.{}.toml",
     "LazyGit": "config/lazygit/themes/{}.yml",
     "kitty": "config/kitty/themes/{}.conf",
 }
 HOME_THEME_FILES = {
+    "Starship": ".config/starship.{}.toml",
     "LazyGit": ".config/lazygit/themes/{}.yml",
     "kitty": ".config/kitty/themes/{}.conf",
 }
-SHELL_TOOLS = ("LazyGit",)
+SHELL_TOOLS = ("Starship", "LazyGit")
 KITTY_BASE = "config/kitty/base.conf"
 
 
@@ -122,6 +124,7 @@ def startup_theme(root: Path, home: Path) -> str:
 
 def shell_exports(home: Path, name: str) -> dict[str, str]:
     return {
+        "STARSHIP_CONFIG": str(home / installed_theme_file("Starship", name)),
         "LG_CONFIG_FILE": (
             f"{home / '.config/lazygit/config.yml'},"
             f"{home / installed_theme_file('LazyGit', name)}"

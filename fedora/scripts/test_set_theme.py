@@ -31,6 +31,7 @@ def run_cli(
     old_env = os.environ.copy()
     try:
         os.environ.pop("XDG_STATE_HOME", None)
+        os.environ.pop("STARSHIP_CONFIG", None)
         os.environ.pop("LG_CONFIG_FILE", None)
         if env:
             os.environ.update(env)
@@ -43,6 +44,13 @@ def run_cli(
 
 
 def link_configs(home: Path) -> None:
+    config_dir = home / ".config"
+    config_dir.mkdir(parents=True, exist_ok=True)
+    for starship_file in (FEDORA_ROOT / "config").glob("starship.*.toml"):
+        (config_dir / starship_file.name).symlink_to(
+            os.path.relpath(starship_file, config_dir)
+        )
+
     lazygit_dir = home / ".config/lazygit"
     lazygit_dir.mkdir(parents=True, exist_ok=True)
     lazygit_src = FEDORA_ROOT / "config/lazygit"
@@ -107,13 +115,22 @@ class SetThemeTests(unittest.TestCase):
 
             code, out, err = run_cli(home, "--env")
             self.assertEqual(code, 0, err)
-            expected = (
+            expected_starship = str(home / ".config/starship.catppuccin-macchiato.toml")
+            expected_lg = (
                 f"{home / '.config/lazygit/config.yml'},"
                 f"{home / '.config/lazygit/themes/catppuccin-macchiato.yml'}"
             )
-            self.assertIn(f"export LG_CONFIG_FILE={expected}", out)
+            self.assertIn(f"export STARSHIP_CONFIG={expected_starship}", out)
+            self.assertIn(f"export LG_CONFIG_FILE={expected_lg}", out)
 
-            code, out, _ = run_cli(home, "--check", env={"LG_CONFIG_FILE": expected})
+            code, out, _ = run_cli(
+                home,
+                "--check",
+                env={
+                    "STARSHIP_CONFIG": expected_starship,
+                    "LG_CONFIG_FILE": expected_lg,
+                },
+            )
             self.assertEqual(code, 0)
             self.assertIn("theme catppuccin-macchiato: 0 problems", out)
 
@@ -122,11 +139,13 @@ class SetThemeTests(unittest.TestCase):
             home = Path(tmp)
             code, out, _ = run_cli(home, "--check")
             self.assertEqual(code, 1)
+            self.assertIn("Starship theme file", out)
             self.assertIn("LazyGit base config", out)
             self.assertIn("kitty base config", out)
             self.assertIn("LazyGit theme file", out)
             self.assertIn("kitty theme file", out)
             self.assertIn("kitty.conf does not match active theme", out)
+            self.assertIn("STARSHIP_CONFIG does not use active theme", out)
             self.assertIn("LG_CONFIG_FILE does not use active theme", out)
 
     def test_switch_all_themes_and_refuse_unmanaged_kitty_conf(self) -> None:
@@ -146,11 +165,19 @@ class SetThemeTests(unittest.TestCase):
                     encoding="utf-8"
                 )
                 self.assertIn(f"include themes/{theme}.conf\n", kitty_conf)
-                expected = (
+                expected_starship = str(home / f".config/starship.{theme}.toml")
+                expected_lg = (
                     f"{home / '.config/lazygit/config.yml'},"
                     f"{home / f'.config/lazygit/themes/{theme}.yml'}"
                 )
-                code, out, _ = run_cli(home, "--check", env={"LG_CONFIG_FILE": expected})
+                code, out, _ = run_cli(
+                    home,
+                    "--check",
+                    env={
+                        "STARSHIP_CONFIG": expected_starship,
+                        "LG_CONFIG_FILE": expected_lg,
+                    },
+                )
                 self.assertEqual(code, 0)
                 self.assertIn(f"theme {theme}: 0 problems", out)
 

@@ -22,9 +22,10 @@ export PATH="$HOME/.local/bin:$PATH"
 # ---------------------------------------------------------------------------
 # Tooling and prompt
 # ---------------------------------------------------------------------------
-# LazyGit follows this machine's active theme, saved by set-theme;
-# this file names none. Exports LG_CONFIG_FILE.
+# Starship and LazyGit follow this machine's active theme, saved by set-theme;
+# this file names none. Exports STARSHIP_CONFIG and LG_CONFIG_FILE.
 eval "$("${${(%):-%x}:A:h}/../scripts/set-theme" --env)"
+eval "$(starship init zsh)"
 
 # ---------------------------------------------------------------------------
 # Node.js (nvm)
