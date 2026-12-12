@@ -12,9 +12,9 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
   release via `nvm`, prunes older versions on that release line, enables
   Corepack, maintains `~/.local/bin/node`, and verifies `node`, `corepack`, and
   `pnpm`. Pass `--check` to verify without modifying anything.
-- `git/`, `zsh/`, `bin/`, `agents/`, and `claude/` are GNU Stow packages
-  targeting `$HOME`; `config/` is a GNU Stow package targeting `$HOME/.config`
-  (stowed with `--no-folding`).
+- `git/`, `zsh/`, `bin/`, `docker-cleanup/`, `agents/`, and `claude/` are GNU
+  Stow packages targeting `$HOME`; `config/` is a GNU Stow package targeting
+  `$HOME/.config` (stowed with `--no-folding`).
 - `scripts/update-skills` reconciles `agents/.agents/skills` and
   `claude/.claude/skills` from `shared/skills/skills.json` and
   `~/workspace/skills` (`--check` verifies without modifying anything).
@@ -23,7 +23,8 @@ not add macOS, Windows, or WSL setup to it. Paths below are relative to
 - `scripts/set-theme` manages this machine's active theme state outside the
   checkout (`${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme`), exports
   `STARSHIP_CONFIG` and `LG_CONFIG_FILE` on shell startup (`--env`), and
-  generates `~/.config/kitty/kitty.conf` from `config/kitty/base.conf`.
+  generates `~/.config/lazydocker/config.yml` and `~/.config/kitty/kitty.conf`
+  from their tracked bases.
 - `git/.gitconfig` includes `~/dotfiles/shared/gitconfig` for `core.symlinks`
   and `~/.gitconfig.local` for machine-local identity and settings.
 

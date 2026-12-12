@@ -8,11 +8,11 @@ Install GNU Stow and upstream `nvm` (without letting the installer edit
 `~/.zshrc`):
 
 ```bash
-brew install stow lazygit starship
+brew install stow lazygit starship lazydocker
 PROFILE=/dev/null curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | PROFILE=/dev/null bash
 ```
 
-## Git, Zsh, Bin, Starship, LazyGit, and kitty (GNU Stow)
+## Git, Zsh, Bin, Starship, LazyGit, LazyDocker, and kitty (GNU Stow)
 
 The `git` Stow package links `~/.gitconfig` to `fedora/git/.gitconfig`, which
 includes `~/dotfiles/shared/gitconfig` (`core.symlinks=true`) and then
@@ -32,7 +32,7 @@ mv -n ~/.zshrc ~/.local/state/dotfiles/backups/zshrc.pre-stow
 mv -n ~/.config/kitty/kitty.conf ~/.config/kitty/current-theme.conf ~/.local/state/dotfiles/backups/kitty.pre-stow/
 cd ~/dotfiles/fedora
 stow --no-folding --restow --target="$HOME/.config" config
-stow --restow --target="$HOME" git zsh bin
+stow --restow --target="$HOME" git zsh bin docker-cleanup
 ~/dotfiles/fedora/scripts/set-theme
 ```
 
@@ -84,6 +84,9 @@ The active theme choice stays outside the checkout at
   and `zsh/.zshrc` initializes the prompt with `starship init zsh`.
 - **LazyGit:** uses the shared base config (`shared/config/lazygit/config.yml`)
   and selects the active theme via `LG_CONFIG_FILE` in `zsh/.zshrc`.
+- **LazyDocker:** `set-theme` writes `~/.config/lazydocker/config.yml` from
+  `config/lazydocker/config.yml` and the active variant under
+  `shared/themes/lazydocker/`.
 - **kitty:** `set-theme` generates `~/.config/kitty/kitty.conf` to include the
   stowed `base.conf` (`config/kitty/base.conf`) and the active theme under
   `themes/`. Press `Ctrl+Shift+F5` in kitty to reload its config after
@@ -191,3 +194,20 @@ plugin at user scope with:
 ```bash
 ~/dotfiles/fedora/scripts/sync-agent-plugins
 ```
+
+## Docker Engine
+
+Fedora ships with Podman, which coexists cleanly with Docker Engine CE (only
+`podman-docker` conflicts). Install the official Docker Engine CE repository and
+enable the daemon:
+
+```bash
+sudo dnf config-manager addrepo --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+Log out and back in (or run `newgrp docker`) for group membership to take
+effect. Use `docker-cleanup` (`~/docker-cleanup.sh`) to prune containers,
+volumes, networks, and builder cache.
