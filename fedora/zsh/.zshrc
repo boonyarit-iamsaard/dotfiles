@@ -71,7 +71,8 @@ alias lzd="lazydocker"
 alias lzg="lazygit"
 alias nv="nvim"
 alias update-system="~/update-system.sh"
-alias waydroid-settings='waydroid app launch com.android.settings'
+alias wd-settings='waydroid app launch com.android.settings'
+alias wd-stop='waydroid session stop'
 
 # ---------------------------------------------------------------------------
 # Key bindings
