@@ -317,6 +317,10 @@ tools, to see the change. What it does per tool:
 - **WezTerm:** `set-theme` does nothing for it. `wezterm.lua` reads the saved
   name itself and takes its colors from the linked Windows Terminal fragment,
   reloading when the saved name changes.
+- **Alacritty:** writes `%LOCALAPPDATA%\dotfiles\alacritty-colors.toml` from the
+  theme's Windows Terminal scheme. The linked `alacritty.toml` imports it, and
+  Alacritty reloads it live. `set-theme` owns that folder, so it overwrites the
+  file without a header check.
 
 `scripts\verify-system.ps1` reports any tool whose installed config does not use
 the active theme.
@@ -392,6 +396,20 @@ Medium, then WezTerm's bundled JetBrains Mono, and follows the active theme (see
 ```powershell
 .\scripts\link-dotfiles.ps1 wezterm
 wezterm show-keys --lua
+```
+
+## Alacritty
+
+Alacritty is installed through Scoop beside WezTerm to compare the two. The
+`alacritty` link package links `config\alacritty\alacritty.toml` to
+`%APPDATA%\alacritty\alacritty.toml`. It starts `pwsh`, uses JetBrainsMono Nerd
+Font Mono Medium, and follows the active theme (see [Themes](#themes)).
+Alacritty has no tabs or splits, so it has no counterpart to WezTerm's `Ctrl+s`
+keymap.
+
+```powershell
+.\scripts\link-dotfiles.ps1 alacritty
+.\scripts\set-theme.ps1
 ```
 
 ## LazyDocker

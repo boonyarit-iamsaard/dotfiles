@@ -2,6 +2,7 @@
   "scoop": {
     "buckets": ["extras", "java"],
     "packages": [
+      "alacritty",
       "btop",
       "gh",
       "lazydocker",

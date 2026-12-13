@@ -84,6 +84,9 @@ try {
     $lazyDocker = [IO.File]::ReadAllText($lazyDockerConfig)
     Assert-True ($lazyDocker -match '(?m)^# >>> theme: dark-2026$') 'lazydocker config does not name the theme'
     Assert-True ($lazyDocker -match '"#3994bc" # tab.activeBorderTop') 'lazydocker config lacks the dark-2026 variant colours'
+    $alacritty = [IO.File]::ReadAllText((Join-Path $env:LOCALAPPDATA 'dotfiles\alacritty-colors.toml'))
+    Assert-True ($alacritty -match '(?m)^background = "#121314"$') "Alacritty colors lack the dark-2026 background: $alacritty"
+    Assert-True ($alacritty -match '(?ms)^\[colors\.bright\].*^magenta = "#[0-9a-fA-F]{6}"$') "Alacritty colors lack bright magenta: $alacritty"
 
     # The verify-system check agrees once a theme is applied, and notices drift.
     Import-Module (Join-Path $PSScriptRoot 'modules\ActiveTheme.psm1') -Force
