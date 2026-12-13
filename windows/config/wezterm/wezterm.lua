@@ -5,8 +5,13 @@ local config = wezterm.config_builder()
 
 config.default_prog = { 'pwsh', '-NoLogo' }
 
--- WezTerm bundles JetBrains Mono and falls back to its bundled Nerd Font symbols.
-config.font = wezterm.font 'JetBrains Mono'
+-- First installed font wins; JetBrains Mono is bundled with WezTerm as the last resort.
+-- weight is optional: Thin, ExtraLight, Light, Regular, Medium, DemiBold, Bold, ...
+config.font = wezterm.font_with_fallback {
+  { family = 'OpenMono Nerd', weight = 'Regular' },
+  { family = 'JetBrainsMono Nerd Font Mono', weight = 'Regular' },
+  { family = 'JetBrains Mono', weight = 'Regular' },
+}
 config.font_size = 10
 -- Follow set-theme's saved theme (ADR 0004) using the linked Windows Terminal scheme.
 local function read_file(path)
