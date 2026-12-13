@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
   "version": 4,
   "final_space": true,
+  "pwd": "{{ if eq .Env.TERM_PROGRAM \"WezTerm\" }}osc7{{ end }}",
   "console_title_template": "{{ .Folder }} - pwsh",
   "palette": {
     "base": "#1e1e2e",
