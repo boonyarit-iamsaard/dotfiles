@@ -314,6 +314,9 @@ tools, to see the change. What it does per tool:
   `profiles.defaults` if it is missing. It refuses when the file sets
   `colorScheme` more than once, because profile-level overrides would win. The
   `windows-terminal` link package installs each scheme as a fragment.
+- **WezTerm:** `set-theme` does nothing for it. `wezterm.lua` reads the saved
+  name itself and takes its colors from the linked Windows Terminal fragment,
+  reloading when the saved name changes.
 
 `scripts\verify-system.ps1` reports any tool whose installed config does not use
 the active theme.
@@ -383,8 +386,7 @@ package links `config\wezterm\wezterm.lua` to
 `%USERPROFILE%\.config\wezterm\wezterm.lua`. It ports the Fedora Kitty keymap:
 `Ctrl+s` is the leader for splits, pane moves, resizing and tabs, and
 `Ctrl+s Ctrl+s` sends `Ctrl+s` through. It uses WezTerm's bundled JetBrains Mono
-and Nerd Font symbols, and stays on Catppuccin Macchiato because `set-theme`
-does not reach it yet.
+and Nerd Font symbols, and follows the active theme (see [Themes](#themes)).
 
 ```powershell
 .\scripts\link-dotfiles.ps1 wezterm

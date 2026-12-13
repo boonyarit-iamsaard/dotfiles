@@ -1,4 +1,4 @@
--- Ported from fedora/config/kitty/base.conf so both machines share one keymap.
+-- Keymap mirrors fedora/config/kitty/base.conf by hand; update both together.
 local wezterm = require 'wezterm'
 local act = wezterm.action
 local config = wezterm.config_builder()
@@ -8,8 +8,40 @@ config.default_prog = { 'pwsh', '-NoLogo' }
 -- WezTerm bundles JetBrains Mono and falls back to its bundled Nerd Font symbols.
 config.font = wezterm.font 'JetBrains Mono'
 config.font_size = 10
--- shortcut: fixed to the default theme, set-theme does not reach WezTerm yet.
-config.color_scheme = 'Catppuccin Macchiato'
+-- Follow set-theme's saved theme (ADR 0004) using the linked Windows Terminal scheme.
+local function read_file(path)
+  local file = io.open(path, 'r')
+  if not file then
+    return nil
+  end
+  local text = file:read 'a'
+  file:close()
+  return text
+end
+
+local theme_path = os.getenv 'LOCALAPPDATA' .. '\\dotfiles\\theme'
+wezterm.add_to_config_reload_watch_list(theme_path)
+local theme = (read_file(theme_path) or ''):match '^%s*(%S+)' or 'catppuccin-macchiato'
+local scheme_json = read_file(
+  os.getenv 'LOCALAPPDATA' .. '\\Microsoft\\Windows Terminal\\Fragments\\dotfiles\\' .. theme .. '.json'
+)
+if scheme_json then
+  local s = wezterm.json_parse(scheme_json).schemes[1]
+  config.colors = {
+    foreground = s.foreground,
+    background = s.background,
+    cursor_bg = s.cursorColor,
+    cursor_border = s.cursorColor,
+    selection_bg = s.selectionBackground,
+    ansi = { s.black, s.red, s.green, s.yellow, s.blue, s.purple, s.cyan, s.white },
+    brights = {
+      s.brightBlack, s.brightRed, s.brightGreen, s.brightYellow,
+      s.brightBlue, s.brightPurple, s.brightCyan, s.brightWhite,
+    },
+  }
+else
+  wezterm.log_warn('No Windows Terminal scheme for theme ' .. theme .. '; using WezTerm defaults')
+end
 
 config.window_background_opacity = 0.95
 config.window_padding = { left = 8, right = 8, top = 8, bottom = 8 }
