@@ -385,9 +385,9 @@ WezTerm is installed through Scoop beside Windows Terminal. The `wezterm` link
 package links `config\wezterm\wezterm.lua` to
 `%USERPROFILE%\.config\wezterm\wezterm.lua`. It ports the Fedora Kitty keymap:
 `Ctrl+s` is the leader for splits, pane moves, resizing and tabs, and
-`Ctrl+s Ctrl+s` sends `Ctrl+s` through. It uses OpenMono Nerd, then
-JetBrainsMono Nerd Font Mono, then WezTerm's bundled JetBrains Mono, and follows
-the active theme (see [Themes](#themes)).
+`Ctrl+s Ctrl+s` sends `Ctrl+s` through. It uses JetBrainsMono Nerd Font Mono
+Medium, then WezTerm's bundled JetBrains Mono, and follows the active theme (see
+[Themes](#themes)).
 
 ```powershell
 .\scripts\link-dotfiles.ps1 wezterm

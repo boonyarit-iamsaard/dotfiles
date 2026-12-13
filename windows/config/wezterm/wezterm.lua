@@ -8,8 +8,7 @@ config.default_prog = { 'pwsh', '-NoLogo' }
 -- First installed font wins; JetBrains Mono is bundled with WezTerm as the last resort.
 -- weight is optional: Thin, ExtraLight, Light, Regular, Medium, DemiBold, Bold, ...
 config.font = wezterm.font_with_fallback {
-  { family = 'OpenMono Nerd', weight = 'Regular' },
-  { family = 'JetBrainsMono Nerd Font Mono', weight = 'Regular' },
+  { family = 'JetBrainsMono Nerd Font Mono', weight = 'Medium' },
   { family = 'JetBrains Mono', weight = 'Regular' },
 }
 config.font_size = 10
