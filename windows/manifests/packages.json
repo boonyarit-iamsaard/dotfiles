@@ -10,7 +10,8 @@
       "oh-my-pi",
       "oh-my-posh",
       "temurin17-jdk",
-      "temurin25-jdk"
+      "temurin25-jdk",
+      "wezterm"
     ],
     "packageCommands": {
       "oh-my-pi": ["omp"],

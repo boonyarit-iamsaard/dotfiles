@@ -63,6 +63,12 @@
       "target": "%LOCALAPPDATA%\\Microsoft\\Windows Terminal\\Fragments\\dotfiles\\catppuccin-mocha.json"
     }
   ],
+  "wezterm": [
+    {
+      "source": "config/wezterm/wezterm.lua",
+      "target": "%USERPROFILE%\\.config\\wezterm\\wezterm.lua"
+    }
+  ],
   "powershell": [
     {
       "source": "powershell/Microsoft.PowerShell_profile.ps1",

@@ -376,6 +376,21 @@ Apply or check the managed theme links and the active theme with:
 .\scripts\verify-system.ps1
 ```
 
+## WezTerm
+
+WezTerm is installed through Scoop beside Windows Terminal. The `wezterm` link
+package links `config\wezterm\wezterm.lua` to
+`%USERPROFILE%\.config\wezterm\wezterm.lua`. It ports the Fedora Kitty keymap:
+`Ctrl+s` is the leader for splits, pane moves, resizing and tabs, and
+`Ctrl+s Ctrl+s` sends `Ctrl+s` through. It uses WezTerm's bundled JetBrains Mono
+and Nerd Font symbols, and stays on Catppuccin Macchiato because `set-theme`
+does not reach it yet.
+
+```powershell
+.\scripts\link-dotfiles.ps1 wezterm
+wezterm show-keys --lua
+```
+
 ## LazyDocker
 
 LazyDocker is installed through Scoop. Its base configuration is tracked at
