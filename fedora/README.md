@@ -250,3 +250,29 @@ sudo ~/dotfiles/fedora/waydroid/check-network
 
 `check-network` pings the gateway, an IP, and a hostname from inside Android,
 prints the host's forward and NAT rules, and exits 1 if any check fails.
+
+## Android Studio and Emulator
+
+Android Studio is installed from the official Linux tarball into
+`~/.local/share/android-studio` with a desktop entry at
+`~/.local/share/applications/android-studio.desktop`, and the Android SDK lives
+at `~/Android/Sdk`.
+
+`zsh/.zshrc` exports `ANDROID_HOME="$HOME/Android/Sdk"` and adds
+`cmdline-tools/latest/bin`, `platform-tools`, and `emulator` (`sdkmanager`,
+`avdmanager`, `adb`, `emulator`) to `PATH`, along with aliases:
+
+- `studio` — launch Android Studio detached
+- `avd-list` — list configured AVDs
+- `emu-tablet` / `emu-tablet-cold` — start the `Pixel_Tablet` AVD (normal or
+  cold boot)
+- `adb-devices`, `adb-log`, `adb-restart`, `adb-kill` — common `adb` shortcuts
+
+To create or recreate the `Pixel_Tablet` AVD (with Google Play Store) and verify
+KVM hardware acceleration:
+
+```bash
+sdkmanager --sdk_root="$HOME/Android/Sdk" "platform-tools" "emulator" "platforms;android-36" "build-tools;36.1.0" "system-images;android-36;google_apis_playstore;x86_64"
+echo "no" | avdmanager create avd --name "Pixel_Tablet" --package "system-images;android-36;google_apis_playstore;x86_64" --device "pixel_tablet"
+emulator -accel-check
+```

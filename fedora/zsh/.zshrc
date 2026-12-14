@@ -19,6 +19,8 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
 
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 # ---------------------------------------------------------------------------
 # Tooling and prompt
@@ -66,10 +68,18 @@ fi
 # ---------------------------------------------------------------------------
 # Aliases
 # ---------------------------------------------------------------------------
+alias adb-devices='adb devices -l'
+alias adb-kill='adb emu kill'
+alias adb-log='adb logcat -v color'
+alias adb-restart='adb kill-server && adb start-server'
+alias avd-list='emulator -list-avds'
 alias docker-cleanup="~/docker-cleanup.sh"
+alias emu-tablet='nohup emulator -avd Pixel_Tablet >/dev/null 2>&1 &!'
+alias emu-tablet-cold='nohup emulator -avd Pixel_Tablet -no-snapshot-load >/dev/null 2>&1 &!'
 alias lzd="lazydocker"
 alias lzg="lazygit"
 alias nv="nvim"
+alias studio='nohup "$HOME/.local/share/android-studio/bin/studio" >/dev/null 2>&1 &!'
 alias update-system="~/update-system.sh"
 alias wd-settings='waydroid app launch com.android.settings'
 alias wd-stop='waydroid session stop'
