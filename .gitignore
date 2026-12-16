@@ -21,3 +21,4 @@ __pycache__/
 
 # Tool-written runtime state.
 macos/.config/lazygit/state.yml
+macos/.config/lazygit/state.yml.lock
