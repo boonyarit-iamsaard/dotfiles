@@ -5,6 +5,7 @@
       "alacritty",
       "btop",
       "gh",
+      "go",
       "lazydocker",
       "lazygit",
       "nvm",
@@ -15,6 +16,7 @@
       "wezterm"
     ],
     "packageCommands": {
+      "go": ["go", "gofmt"],
       "oh-my-pi": ["omp"],
       "temurin17-jdk": [],
       "temurin25-jdk": ["java", "javac"]

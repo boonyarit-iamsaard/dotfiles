@@ -1,6 +1,7 @@
 {
   "directoryVariables": {
     "ANDROID_HOME": "%LOCALAPPDATA%\\Android\\Sdk",
+    "GOPATH": "%USERPROFILE%\\go",
     "JAVA_HOME": "%USERPROFILE%\\scoop\\apps\\temurin25-jdk\\current",
     "npm_config_store_dir": "%LOCALAPPDATA%\\pnpm\\store",
     "PNPM_CONFIG_STORE_DIR": "%LOCALAPPDATA%\\pnpm\\store"
@@ -10,6 +11,7 @@
     "%USERPROFILE%\\scoop\\apps\\temurin25-jdk\\current\\bin",
     "%LOCALAPPDATA%\\Android\\Sdk\\platform-tools",
     "%LOCALAPPDATA%\\Android\\Sdk\\emulator",
-    "%LOCALAPPDATA%\\Android\\Sdk\\cmdline-tools\\latest\\bin"
+    "%LOCALAPPDATA%\\Android\\Sdk\\cmdline-tools\\latest\\bin",
+    "%USERPROFILE%\\go\\bin"
   ]
 }

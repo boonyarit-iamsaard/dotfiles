@@ -493,6 +493,29 @@ The profile also provides:
 A nerd font is required for the prompt glyphs. The `nerd-fonts` bucket provides
 them.
 
+## Go toolchain
+
+Go is installed via Scoop (`manifests/packages.json`), with `GOPATH`
+(`%USERPROFILE%\go`) and `%USERPROFILE%\go\bin` managed in
+`manifests/environment.json`.
+
+Create `%USERPROFILE%\go\bin` and install the Go developer tools:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\go\bin" | Out-Null
+go install golang.org/x/tools/gopls@latest
+go install github.com/go-delve/delve/cmd/dlv@latest
+go install honnef.co/go/tools/cmd/staticcheck@latest
+```
+
+Verify the toolchain and tools:
+
+```powershell
+go version
+go env GOROOT GOPATH
+Get-Command go, gofmt, gopls, dlv, staticcheck
+```
+
 ## Daily use
 
 Format tracked JSON, JSONC, and Markdown files with the repository-pinned
