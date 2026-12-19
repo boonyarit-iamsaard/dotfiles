@@ -2,7 +2,7 @@
 # font-size               = 14.5
 # adjust-cell-height      = 2.5%
 
-font-family             = "JetBrainsMono Nerd Font Mono"
+font-family             = "OpenMono Nerd"
 font-size               = 14
 # Ghostty draws box glyphs (─├└) at the exact cell centre, which leaves JetBrains Mono's
 # ">" sitting low beside them (tmux tree "├─>"); nudge the text baseline up to meet the line.
