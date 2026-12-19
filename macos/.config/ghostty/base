@@ -10,6 +10,8 @@ adjust-font-baseline    = 2
 
 # set-theme adds the theme setting when it generates ~/.config/ghostty/config.
 
+background-opacity      = 0.8
+background-blur-radius  = 20
 cursor-color            = cell-foreground
 cursor-text             = cell-background
 adjust-cursor-thickness = 2
