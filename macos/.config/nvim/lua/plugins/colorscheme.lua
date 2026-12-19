@@ -19,7 +19,7 @@ return {
     lazy = false,
     priority = 1000,
     config = function()
-      require("dark-2026").setup({ transparent = true }) -- let Ghostty's background-opacity show through
+      require("dark-2026").setup({ transparent = false })
     end,
   },
 
@@ -56,9 +56,9 @@ return {
       ---@diagnostic disable-next-line: missing-fields
       require("catppuccin").setup({
         flavour = theme.flavour,
-        transparent_background = true, -- let Ghostty's background-opacity/blur show through
+        transparent_background = false,
         float = {
-          transparent = true, -- also make floating windows (pickers, hover, etc.) transparent
+          transparent = false,
           solid = false,
         },
       })
