@@ -2,7 +2,6 @@
   "scoop": {
     "buckets": ["extras", "java"],
     "packages": [
-      "alacritty",
       "btop",
       "gh",
       "go",
@@ -12,8 +11,7 @@
       "oh-my-pi",
       "oh-my-posh",
       "temurin17-jdk",
-      "temurin25-jdk",
-      "wezterm"
+      "temurin25-jdk"
     ],
     "packageCommands": {
       "go": ["go", "gofmt"],

@@ -63,18 +63,6 @@
       "target": "%LOCALAPPDATA%\\Microsoft\\Windows Terminal\\Fragments\\dotfiles\\catppuccin-mocha.json"
     }
   ],
-  "alacritty": [
-    {
-      "source": "config/alacritty/alacritty.toml",
-      "target": "%APPDATA%\\alacritty\\alacritty.toml"
-    }
-  ],
-  "wezterm": [
-    {
-      "source": "config/wezterm/wezterm.lua",
-      "target": "%USERPROFILE%\\.config\\wezterm\\wezterm.lua"
-    }
-  ],
   "powershell": [
     {
       "source": "powershell/Microsoft.PowerShell_profile.ps1",
