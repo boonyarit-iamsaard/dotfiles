@@ -1,6 +1,7 @@
 {
   "directoryVariables": {
     "ANDROID_HOME": "%LOCALAPPDATA%\\Android\\Sdk",
+    "DOTNET_ROOT": "%USERPROFILE%\\scoop\\apps\\dotnet-sdk\\current",
     "GOPATH": "%USERPROFILE%\\go",
     "JAVA_HOME": "%USERPROFILE%\\scoop\\apps\\temurin25-jdk\\current",
     "npm_config_store_dir": "%LOCALAPPDATA%\\pnpm\\store",

@@ -480,6 +480,29 @@ go env GOROOT GOPATH
 Get-Command go, gofmt, gopls, dlv, staticcheck
 ```
 
+## .NET toolchain
+
+.NET SDK (`dotnet-sdk`) is installed via Scoop (`manifests/packages.json`), with
+`DOTNET_ROOT` (`%USERPROFILE%\scoop\apps\dotnet-sdk\current`) managed in
+`manifests/environment.json`.
+
+Trust the local HTTPS development certificate once after installation:
+
+```powershell
+dotnet dev-certs https --trust
+```
+
+Additional .NET CLI tools are kept project-scoped (via
+`dotnet new tool-manifest` and `dotnet tool restore`) rather than installed
+globally.
+
+Verify the SDK and development certificate:
+
+```powershell
+dotnet --info
+dotnet dev-certs https --check --trust
+```
+
 ## Daily use
 
 Format tracked JSON, JSONC, and Markdown files with the repository-pinned

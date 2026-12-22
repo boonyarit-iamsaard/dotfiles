@@ -3,6 +3,7 @@
     "buckets": ["extras", "java"],
     "packages": [
       "btop",
+      "dotnet-sdk",
       "gh",
       "go",
       "lazydocker",
@@ -14,6 +15,7 @@
       "temurin25-jdk"
     ],
     "packageCommands": {
+      "dotnet-sdk": ["dotnet"],
       "go": ["go", "gofmt"],
       "oh-my-pi": ["omp"],
       "temurin17-jdk": [],
