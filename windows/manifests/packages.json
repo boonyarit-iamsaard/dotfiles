@@ -6,6 +6,7 @@
       "dotnet-sdk",
       "gh",
       "go",
+      "jetbrains-toolbox",
       "lazydocker",
       "lazygit",
       "nvm",
