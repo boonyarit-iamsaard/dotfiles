@@ -7,13 +7,13 @@
   "vendor": {
     "impeccable": {
       "npm": "impeccable",
-      "version": "4.13.2",
+      "version": "4.13.20",
       "doc": "shared/skills/README.md"
     },
     "ponytail": {
       "git": "https://github.com/DietrichGebert/ponytail.git",
       "branch": "main",
-      "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
       "doc": "shared/skills/README.md"
     }
   },
@@ -22,7 +22,7 @@
       {
         "plugin": "ponytail@ponytail",
         "marketplace": "DietrichGebert/ponytail",
-        "ref": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10"
+        "ref": "c01848810e995f356b91dfcf5d1d24fa8c5dda67"
       }
     ]
   },
