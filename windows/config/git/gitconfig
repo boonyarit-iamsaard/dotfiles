@@ -6,3 +6,7 @@
 	email = boonyarit.iamsaard@gmail.com
 [gpg "ssh"]
 	program = ssh-keygen
+[commit]
+	gpgSign = true
+[tag]
+	forceSignAnnotated = true
