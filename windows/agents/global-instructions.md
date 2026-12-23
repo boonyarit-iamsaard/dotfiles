@@ -10,3 +10,4 @@
   project or sandbox access fails, use approved host execution with the
   configured shared store. Preserve this store location rather than creating a
   project-local store to bypass sandbox restrictions.
+- Always use the `pr` skill when writing or updating a pull request body.

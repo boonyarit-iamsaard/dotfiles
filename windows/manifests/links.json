@@ -7,6 +7,10 @@
     {
       "source": "agents/global-instructions.md",
       "target": "%USERPROFILE%\\.claude\\CLAUDE.md"
+    },
+    {
+      "source": "agents/global-instructions.md",
+      "target": "%USERPROFILE%\\.gemini\\config\\GEMINI.md"
     }
   ],
   "claude": [
