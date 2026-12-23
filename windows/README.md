@@ -180,9 +180,9 @@ Use `git config --file "$HOME\.gitconfig.local" ...` for personal settings;
 name `shared/gitconfig`.
 
 The package also installs `config/git/ignore` at Git's default global ignore
-location, `%USERPROFILE%\.config\git\ignore`. It excludes `.pnpm-store/` from
-untracked-file scans in every repository. A custom `core.excludesFile` or
-`XDG_CONFIG_HOME` overrides that default location.
+location, `%USERPROFILE%\.config\git\ignore`. It excludes `.pnpm-store/` and
+`.claude/settings.local.json` from untracked-file scans in every repository. A
+custom `core.excludesFile` or `XDG_CONFIG_HOME` overrides that default location.
 
 Apply these settings independently with:
 
