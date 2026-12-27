@@ -1,4 +1,4 @@
-# Usage-focused status line for Claude Code.
+﻿# Usage-focused status line for Claude Code.
 #
 #   main │ Opus 5 medium │ 🔥 ██████░░░░ 34% │ 28.8k/1.0M │ $4.10
 #   ├ 5h ████░░░░░░  38%  ↺ 1h02m
@@ -148,12 +148,6 @@ function Format-GradientBar([double] $Used, [int] $Width) {
     $bar.ToString() + $reset
 }
 
-# Flat bar in a single severity colour.
-function Format-SolidBar([double] $Used, [int] $Width) {
-    $filled = Get-FilledCount $Used $Width
-    (Get-SeverityColor $Used) + ('█' * $filled) + "$esc[38;5;236m" + ('█' * ($Width - $filled)) + $reset
-}
-
 $model = Get-Field 'model.display_name' '?'
 $effort = [string] (Get-Field 'effort.level' '')
 $contextUsed = Get-Number 'context_window.used_percentage' 0
@@ -184,7 +178,7 @@ function Format-LimitRow([string] $Glyph, [string] $Label, [string] $Window) {
     if ($null -eq $used) { return $null }
 
     $rounded = ConvertTo-Rounded $used
-    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-SolidBar $rounded $barWidth) " +
+    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth) " +
         "$(Get-SeverityColor $used)$('{0,3}' -f $rounded)%$reset"
     $resetsAt = Get-Number "rate_limits.$Window.resets_at"
     if ($null -ne $resetsAt) { $row += "  $dim↺ $(Format-Countdown ([long] [Math]::Floor($resetsAt)))$reset" }

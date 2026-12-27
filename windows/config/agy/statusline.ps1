@@ -136,12 +136,6 @@ function Format-GradientBar([double] $Used, [int] $Width) {
     $bar.ToString() + $reset
 }
 
-# Flat bar in a single severity colour.
-function Format-SolidBar([double] $Used, [int] $Width) {
-    $filled = Get-FilledCount $Used $Width
-    (Get-SeverityColor $Used) + ('█' * $filled) + "$esc[38;5;236m" + ('█' * ($Width - $filled)) + $reset
-}
-
 $model = [string] (Get-Field 'model.display_name' (Get-Field 'model.id' '?'))
 $modelId = [string] (Get-Field 'model.id' '')
 $effort = [string] (Get-Field 'model.effort' (Get-Field 'effort.level' ''))
@@ -181,7 +175,7 @@ $lines.Add($line)
 # --- Quota / rate-limit rows ---
 function Format-UsageRow([string] $Glyph, [string] $Label, [double] $Used, [string] $ResetText) {
     $rounded = ConvertTo-Rounded $Used
-    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-SolidBar $rounded $barWidth) " +
+    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth) " +
         "$(Get-SeverityColor $used)$('{0,3}' -f $rounded)%$reset"
     if ($ResetText) { $row += "  $dim↺ $ResetText$reset" }
     $row

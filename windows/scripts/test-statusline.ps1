@@ -82,8 +82,10 @@ try {
     $colored = @((Invoke-StatusLine -Payload $payload -KeepColors) -split "`n")
     $emptyContextCells = ([regex]::Matches($colored[0], [regex]::Escape("$esc[38;5;236m█"))).Count
     Assert-True ($emptyContextCells -eq 7) "34% context left $emptyContextCells of 10 cells empty instead of 7"
-    Assert-True ($colored[1].Contains("$esc[01;38;5;77m████$esc[38;5;236m██████")) '38% five-hour usage did not fill 4 green cells'
-    Assert-True ($colored[2].Contains("$esc[01;38;5;196m████████$esc[38;5;236m██")) '81% seven-day usage did not fill 8 red cells'
+    $fiveHourBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█" + ("$esc[38;5;236m█" * 6)
+    $sevenDayBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█$esc[38;5;221m█$esc[38;5;220m█$esc[38;5;214m█$esc[38;5;208m█" + ("$esc[38;5;236m█" * 2)
+    Assert-True ($colored[1].Contains($fiveHourBar)) '38% five-hour usage did not render a 4-cell gradient bar'
+    Assert-True ($colored[2].Contains($sevenDayBar)) '81% seven-day usage did not render an 8-cell gradient bar'
 
     $usagePath = Join-Path $userProfile '.claude\usage-input.json'
     Assert-True ((Get-Content -Raw -LiteralPath $usagePath).Trim() -eq $payload) 'the payload was not published for the usage monitor'
@@ -162,6 +164,9 @@ try {
     Assert-True ($agyFullLines[0] -eq 'project │ Gemini Neon (Medium) │ 🔥 ██████████ 34% │ 28.8k/1.0M │ $4.10') "unexpected agy first line: $($agyFullLines[0])"
     Assert-True ($agyFullLines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected agy 5h row: $($agyFullLines[1])"
     Assert-True ($agyFullLines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected agy 7d row: $($agyFullLines[2])"
+    $agyColored = @((Invoke-StatusLine -Payload $agyFullPayload -KeepColors -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyColored[1].Contains($fiveHourBar)) 'agy 38% five-hour usage did not render a 4-cell gradient bar'
+    Assert-True ($agyColored[2].Contains($sevenDayBar)) 'agy 81% seven-day usage did not render an 8-cell gradient bar'
     Assert-True (-not (Test-Path -LiteralPath $usagePath)) 'agy status line should not write ~/.claude/usage-input.json'
 
     $agyEffortPayload = @{
