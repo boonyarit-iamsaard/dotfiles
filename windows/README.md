@@ -414,6 +414,42 @@ file is not linked; enable the status line there once:
 
 Test rendering changes with `.\scripts\test-statusline.ps1`.
 
+## Antigravity CLI status line
+
+The usage-focused status line for `agy` is tracked at
+`config\agy\statusline.ps1` and linked into
+`%USERPROFILE%\.gemini\antigravity-cli`:
+
+```powershell
+.\scripts\link-dotfiles.ps1 agy
+```
+
+It matches the Claude Code status line layout (branch or folder, model, effort,
+context bar, token count, and optional quota/rate-limit rows). Antigravity CLI
+keeps user preferences in `%USERPROFILE%\.gemini\antigravity-cli\settings.json`,
+so that file is not linked; register the script once inside `agy`:
+
+```text
+/statusline pwsh -NoProfile -NonInteractive -File C:/Users/boony/.gemini/antigravity-cli/statusline.ps1
+```
+
+The full `pwsh -NoProfile -NonInteractive -File` command with an absolute path
+is only needed once to register it on Windows (`~` is not expanded); afterward
+`/statusline`, `/statusline on`, and `/statusline off` toggle it. Equivalently,
+you can set it in `settings.json`:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "pwsh -NoProfile -NonInteractive -File C:/Users/boony/.gemini/antigravity-cli/statusline.ps1",
+  "stack_with_default": false
+}
+```
+
+Set `"stack_with_default": true` if you want `agy` to render its built-in
+quota/reset row underneath. Test rendering changes with
+`.\scripts\test-statusline.ps1`.
+
 ## Shell configuration
 
 The PowerShell 7 profile and its Oh My Posh themes are tracked in `powershell`

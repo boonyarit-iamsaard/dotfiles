@@ -1,10 +1,11 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $statusLinePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'config\claude\statusline.ps1'
+$agyStatusLinePath = Join-Path (Split-Path -Parent $PSScriptRoot) 'config\agy\statusline.ps1'
 
 function Assert-True {
     param(
@@ -23,10 +24,11 @@ function Invoke-StatusLine {
     param(
         [Parameter(Mandatory)] [AllowEmptyString()] [string] $Payload,
         [string] $Culture = 'en-US',
-        [switch] $KeepColors
+        [switch] $KeepColors,
+        [string] $ScriptPath = $statusLinePath
     )
 
-    $command = "[Globalization.CultureInfo]::CurrentCulture = '$Culture'; & '$statusLinePath'"
+    $command = "[Globalization.CultureInfo]::CurrentCulture = '$Culture'; & '$ScriptPath'"
     $output = $Payload | pwsh -NoProfile -NonInteractive -Command $command
     Assert-True ($LASTEXITCODE -eq 0) "the status line exited with $LASTEXITCODE"
     $text = @($output) -join "`n"
@@ -134,6 +136,114 @@ try {
     $fallback = (Invoke-StatusLine -Payload 'not json') -split "`n"
     Assert-True ($fallback[0] -eq 'default │ ? │ 🔥 ██████████ 0% │ 0/200.0k │ $0.00') "invalid JSON did not render the fallback line: $($fallback[0])"
     Assert-True ($fallback[1] -eq '💤thinking off') "invalid JSON did not report thinking as off: $($fallback[1])"
+
+    # --- Antigravity CLI (agy) status line ---
+    Remove-Item -LiteralPath $usagePath -Force -ErrorAction SilentlyContinue
+    $agyNow = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+
+    $agyFullPayload = @{
+        workspace = @{ current_dir = $projectDir }
+        model = @{ display_name = 'Gemini Neon (Medium)'; effort = 'medium' }
+        context_window = @{
+            used_percentage = 34.4
+            total_input_tokens = 27000
+            total_output_tokens = 1800
+            context_window_size = 1000000
+        }
+        cost = @{ total_cost_usd = 4.1 }
+        rate_limits = @{
+            five_hour = @{ used_percentage = 38.2; resets_at = $agyNow + 3750 }
+            seven_day = @{ used_percentage = 81; resets_at = $agyNow + 61250 }
+        }
+    } | ConvertTo-Json -Depth 5
+
+    $agyFullLines = @((Invoke-StatusLine -Payload $agyFullPayload -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyFullLines.Count -eq 3) "agy full payload rendered $($agyFullLines.Count) lines instead of 3"
+    Assert-True ($agyFullLines[0] -eq 'project │ Gemini Neon (Medium) │ 🔥 ██████████ 34% │ 28.8k/1.0M │ $4.10') "unexpected agy first line: $($agyFullLines[0])"
+    Assert-True ($agyFullLines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected agy 5h row: $($agyFullLines[1])"
+    Assert-True ($agyFullLines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected agy 7d row: $($agyFullLines[2])"
+    Assert-True (-not (Test-Path -LiteralPath $usagePath)) 'agy status line should not write ~/.claude/usage-input.json'
+
+    $agyEffortPayload = @{
+        workspace = @{ project_dir = $projectDir }
+        model = @{ display_name = 'Gemini Neon'; effort = 'high' }
+        context_window = @{
+            used_percentage = 12
+            total_input_tokens = 12000
+            total_output_tokens = 0
+            context_window_size = 1000000
+        }
+    } | ConvertTo-Json -Depth 5
+    $agyEffortLines = @((Invoke-StatusLine -Payload $agyEffortPayload -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyEffortLines.Count -eq 1) "agy payload without quota rendered $($agyEffortLines.Count) lines instead of 1"
+    Assert-True ($agyEffortLines[0] -eq 'project │ Gemini Neon high │ 🔥 ██████████ 12% │ 12.0k/1.0M') "unexpected agy effort line: $($agyEffortLines[0])"
+
+    $agyQuotaGemini = @{
+        workspace = @{ current_dir = $projectDir }
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon (Medium)' }
+        context_window = @{
+            used_percentage = 20
+            total_input_tokens = 5000
+            total_output_tokens = 500
+            context_window_size = 1000000
+        }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.62; reset_in_seconds = 3750 }
+            'gemini-weekly' = @{ remaining_fraction = 0.19; reset_time = ([DateTimeOffset]::UtcNow.AddSeconds(61250).ToString('o')) }
+            '3p-5h' = @{ remaining_fraction = 0.90; reset_in_seconds = 1800 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $agyQuotaGeminiLines = @((Invoke-StatusLine -Payload $agyQuotaGemini -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyQuotaGeminiLines.Count -eq 3) "agy gemini quota rendered $($agyQuotaGeminiLines.Count) lines instead of 3"
+    Assert-True ($agyQuotaGeminiLines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected agy gemini-5h row: $($agyQuotaGeminiLines[1])"
+    Assert-True ($agyQuotaGeminiLines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected agy gemini-weekly row: $($agyQuotaGeminiLines[2])"
+
+    $agyQuotaClaude = @{
+        workspace = @{ current_dir = $projectDir }
+        model = @{ id = 'claude-opus-4-6'; display_name = 'Claude Opus 4.6' }
+        context_window = @{
+            used_percentage = 10
+            total_input_tokens = 1000
+            total_output_tokens = 0
+            context_window_size = 200000
+        }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.90; reset_in_seconds = 1800 }
+            '3p-5h' = @{ remaining_fraction = 0.45; reset_in_seconds = 600 }
+            '3p-weekly' = @{ remaining_fraction = 0.25; reset_in_seconds = 86400 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $agyQuotaClaudeLines = @((Invoke-StatusLine -Payload $agyQuotaClaude -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyQuotaClaudeLines.Count -eq 3) "agy 3p quota rendered $($agyQuotaClaudeLines.Count) lines instead of 3"
+    Assert-True ($agyQuotaClaudeLines[1] -eq '├ 5h ██████████  55%  ↺ 10m') "unexpected agy 3p-5h row: $($agyQuotaClaudeLines[1])"
+    Assert-True ($agyQuotaClaudeLines[2] -eq '└ 7d ██████████  75%  ↺ 1d0h') "unexpected agy 3p-weekly row: $($agyQuotaClaudeLines[2])"
+
+    $agyMinimal = @{
+        workspace = @{ current_dir = $projectDir }
+        model = @{ display_name = 'Gemini Helium' }
+        context_window = @{ used_percentage = 0; total_input_tokens = 0; total_output_tokens = 0; context_window_size = 0 }
+    } | ConvertTo-Json -Depth 5
+    $agyMinimalLines = @((Invoke-StatusLine -Payload $agyMinimal -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyMinimalLines.Count -eq 1) "agy minimal payload rendered $($agyMinimalLines.Count) lines instead of 1"
+    Assert-True ($agyMinimalLines[0] -eq 'project │ Gemini Helium │ 🔥 ██████████ 0%') "unexpected agy minimal line: $($agyMinimalLines[0])"
+
+    $agyLocalized = @((Invoke-StatusLine -Payload $agyFullPayload -Culture 'de-DE' -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyLocalized[0] -match '28\.8k/1\.0M │ \$4\.10$') "agy de-DE culture changed number formatting: $($agyLocalized[0])"
+
+    $agyMalformed = @{
+        workspace = @{ current_dir = $projectDir }
+        model = @{ display_name = 'Gemini Neon'; effort = $false }
+        context_window = @{ used_percentage = -5; total_input_tokens = 'lots' }
+        cost = @{ total_cost_usd = 'abc' }
+        quota = @{ 'gemini-5h' = @{ remaining_fraction = 'high' } }
+    } | ConvertTo-Json -Depth 5
+    $agyMalformedLines = @((Invoke-StatusLine -Payload $agyMalformed -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyMalformedLines.Count -eq 1) "agy malformed payload rendered $($agyMalformedLines.Count) lines instead of 1"
+    Assert-True ($agyMalformedLines[0] -eq 'project │ Gemini Neon │ 🔥 ██████████ -5%') "unexpected agy malformed line: $($agyMalformedLines[0])"
+
+    $agyFallback = @((Invoke-StatusLine -Payload 'not json' -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyFallback.Count -eq 1) "agy invalid JSON rendered $($agyFallback.Count) lines instead of 1"
+    Assert-True ($agyFallback[0] -match '^\S+ │ \? │ 🔥 ██████████ 0%$') "unexpected agy invalid JSON fallback: $($agyFallback[0])"
 
     Write-Host 'Status line tests passed.'
 }

@@ -19,6 +19,12 @@
       "target": "%USERPROFILE%\\.claude\\statusline.ps1"
     }
   ],
+  "agy": [
+    {
+      "source": "config/agy/statusline.ps1",
+      "target": "%USERPROFILE%\\.gemini\\antigravity-cli\\statusline.ps1"
+    }
+  ],
   "lazygit": [
     {
       "source": "../shared/config/lazygit/config.yml",
