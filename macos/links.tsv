@@ -42,6 +42,7 @@
 .config/superfile/theme/catppuccin-mocha.toml	.config/superfile/theme/catppuccin-mocha.toml
 .config/superfile/theme/dark-2026.toml	.config/superfile/theme/dark-2026.toml
 .config/superfile/theme/default-dark-modern.toml	.config/superfile/theme/default-dark-modern.toml
+.gemini/antigravity-cli/statusline.sh	.gemini/antigravity-cli/statusline.sh
 .gitconfig	.gitconfig
 .ideavimrc	.ideavimrc
 .local/bin/gh	.local/bin/gh

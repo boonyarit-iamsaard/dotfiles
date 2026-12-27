@@ -328,3 +328,32 @@ Run the maintenance, synchronization, link, and theme checks from `macos/` with:
 ```bash
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
+
+## Antigravity CLI status line
+
+The usage-focused status line for `agy` is tracked at
+`.gemini/antigravity-cli/statusline.sh` and linked into
+`~/.gemini/antigravity-cli` by `scripts/check-links --create`.
+
+It matches the Claude Code status line layout (branch or folder, model, effort,
+context bar, token count, and optional quota/rate-limit rows). Antigravity CLI
+keeps user preferences in `~/.gemini/antigravity-cli/settings.json`, so that
+file is not linked; register the script once inside `agy`:
+
+```text
+/statusline /Users/<you>/.gemini/antigravity-cli/statusline.sh
+```
+
+Afterward `/statusline`, `/statusline on`, and `/statusline off` toggle it.
+Equivalently, you can set it in `~/.gemini/antigravity-cli/settings.json`:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "/Users/<you>/.gemini/antigravity-cli/statusline.sh",
+  "stack_with_default": false
+}
+```
+
+Set `"stack_with_default": true` if you want `agy` to render its built-in
+quota/reset row underneath.
