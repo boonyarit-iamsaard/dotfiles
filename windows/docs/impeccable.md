@@ -45,3 +45,41 @@ The sync installs the skill without changing Impeccable hooks. Automatic design
 hooks remain an explicit project decision. Impeccable's project-owned
 `PRODUCT.md`, `DESIGN.md`, and `.impeccable` state belong to that project;
 follow its generated ignore guidance for caches and screenshots.
+
+Hooks and consent are local to each machine. To enable the Claude Code hooks for
+one project, back up the global settings and run these from the project root:
+
+```powershell
+Copy-Item $HOME\.claude\settings.json $HOME\.claude\settings.json.bak
+$impeccable = "$HOME\.claude\skills\impeccable\scripts\impeccable.cmd"
+& $impeccable hooks on
+& $impeccable hooks status
+```
+
+Because Impeccable is installed as a user skill, `hooks on` writes to the global
+`$HOME\.claude\settings.json`, which would run the hooks in every project. Scope
+them to the project by hand:
+
+1. Move the `SessionStart`, `PostToolUse`, and `Stop` entries that run
+   `impeccable` into `hooks` in the project's `.claude/settings.local.json`.
+   Keep that file ignored by Git.
+2. Delete the top-level `description` that `hooks on` added to the global file.
+   Compare the file with the backup, then delete the backup.
+3. If the project does not track `.impeccable/config.json`, delete the generated
+   one. It holds only defaults. Consent stays in
+   `.impeccable/config.local.json`, which `hooks on` adds to `.git/info/exclude`
+   with the hook cache.
+4. Run `hooks status` again. It must report `wiring .claude: wired`; the other
+   harnesses stay unwired.
+5. Restart Claude Code and edit a UI file. A finding or a short acknowledgement
+   from `[impeccable@1]` confirms that the hook ran.
+
+The hook command is a POSIX shell test followed by the extensionless
+`impeccable` launcher at an absolute `C:/Users/...` path. Claude Code runs it
+through Git Bash, so leave it as written; `impeccable.cmd` is only for running
+the launcher from PowerShell.
+
+Running `hooks on` again moves the entries back to the global file and removes
+them from the project, so repeat the steps above afterwards. Run `hooks status`
+from the project root: from a subfolder such as `apps/web` it reports the hooks
+as not wired even when they are.
