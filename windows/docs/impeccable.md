@@ -65,14 +65,14 @@ them to the project by hand:
    Keep that file ignored by Git.
 2. Delete the top-level `description` that `hooks on` added to the global file.
    Compare the file with the backup, then delete the backup.
-3. If the project does not track `.impeccable/config.json`, delete the generated
-   one. It holds only defaults. Consent stays in
-   `.impeccable/config.local.json`, which `hooks on` adds to `.git/info/exclude`
-   with the hook cache.
+3. If `hooks on` created `.impeccable/config.json`, delete it; it holds only
+   defaults. Keep one that existed before, because it may hold ignore rules.
+   Consent stays in `.impeccable/config.local.json`, which `hooks on` adds to
+   `.git/info/exclude` with the hook cache.
 4. Run `hooks status` again. It must report `wiring .claude: wired`; the other
    harnesses stay unwired.
 5. Restart Claude Code and edit a UI file. A finding or a short acknowledgement
-   from `[impeccable@1]` confirms that the hook ran.
+   from `[impeccable@1]` confirms that the hook ran. Revert the edit.
 
 The hook command is a POSIX shell test followed by the extensionless
 `impeccable` launcher at an absolute `C:/Users/...` path. Claude Code runs it
@@ -80,6 +80,8 @@ through Git Bash, so leave it as written; `impeccable.cmd` is only for running
 the launcher from PowerShell.
 
 Running `hooks on` again moves the entries back to the global file and removes
-them from the project, so repeat the steps above afterwards. Run `hooks status`
-from the project root: from a subfolder such as `apps/web` it reports the hooks
-as not wired even when they are.
+them from the project, so start again from the backup. With consent recorded,
+`impeccable context` can also repair stale entries by itself, so check the
+global file after a skill refresh. Run `hooks status` from the project root:
+from a subfolder such as `apps/web` it reports the hooks as not wired even when
+they are.
