@@ -23,6 +23,14 @@
     {
       "source": "config/agy/statusline.ps1",
       "target": "%USERPROFILE%\\.gemini\\antigravity-cli\\statusline.ps1"
+    },
+    {
+      "source": "../shared/agy/hooks.json",
+      "target": "%USERPROFILE%\\.gemini\\config\\hooks.json"
+    },
+    {
+      "source": "../shared/agy/impeccable-stop-hook.mjs",
+      "target": "%USERPROFILE%\\.gemini\\config\\impeccable-stop-hook.mjs"
     }
   ],
   "lazygit": [

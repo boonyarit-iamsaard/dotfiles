@@ -91,3 +91,24 @@ in step. Add a new upstream skill to `skills` deliberately.
 
 Review the complete diff, including new tools and permissions, before
 committing.
+
+## Antigravity
+
+Antigravity discovers `impeccable` and `ponytail` from `~/.agents/skills`.
+`ponytail` is pure Markdown and works without extra wiring. For `impeccable`:
+
+- **Opt-in `Stop` hook:** `~/.gemini/config/hooks.json` and
+  `impeccable-stop-hook.mjs` (from `shared/agy/`) run
+  `impeccable detect --changed` at turn end only when the project's
+  `.impeccable/config.local.json` sets `hook.consent: "accepted"` and
+  `hook.enabled` is not `false` in `.impeccable/config.json`. Other projects
+  exit with `{}` immediately.
+- **Engine cache and sandbox:** Keep the downloaded engine in
+  `~/.impeccable/bin/<version>/` (provisioned via `engine-probe`). When
+  Antigravity runs `impeccable context` or `impeccable detect` through
+  `run_command`, approve it outside the sandbox (`Always allow`) because
+  `~/.impeccable` lives outside the project workspace.
+- **Subagent reviews:** Antigravity does not auto-load `claude-agents` or
+  `agents/*.toml`. Run finish and motion reviews by invoking a subagent with
+  `reference/degraded/finish-reviewer.md` (or the matching `reference/degraded/`
+  playbook).

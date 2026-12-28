@@ -85,3 +85,10 @@ them from the project, so start again from the backup. With consent recorded,
 global file after a skill refresh. Run `hooks status` from the project root:
 from a subfolder such as `apps/web` it reports the hooks as not wired even when
 they are.
+
+## Antigravity
+
+`.\scripts\link-dotfiles.ps1 agy` links `shared/agy/hooks.json` and
+`shared/agy/impeccable-stop-hook.mjs` into `%USERPROFILE%\.gemini\config\`. See
+[the shared Antigravity guide](../../shared/skills/README.md#antigravity) for
+project opt-in, sandbox approval, and subagent review details.

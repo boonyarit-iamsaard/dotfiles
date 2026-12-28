@@ -1,0 +1,11 @@
+{
+  "impeccable-design-detector": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./impeccable-stop-hook.mjs",
+        "timeout": 30
+      }
+    ]
+  }
+}
