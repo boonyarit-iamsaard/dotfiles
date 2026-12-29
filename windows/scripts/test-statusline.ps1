@@ -73,8 +73,8 @@ try {
     $lines = @((Invoke-StatusLine -Payload $payload) -split "`n")
     Assert-True ($lines.Count -eq 4) "a full payload rendered $($lines.Count) lines instead of 4"
     Assert-True ($lines[0] -eq 'explanatory │ Opus 5.5 medium │ 🔥 ██████████ 34% │ 28.8k/1.0M │ $4.10') "unexpected first line: $($lines[0])"
-    Assert-True ($lines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected 5-hour row: $($lines[1])"
-    Assert-True ($lines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected 7-day row: $($lines[2])"
+    Assert-True ($lines[1] -eq '├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h') "unexpected 5-hour row: $($lines[1])"
+    Assert-True ($lines[2] -eq '└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7') "unexpected 7-day row: $($lines[2])"
     Assert-True ($lines[3] -eq '⚡fast 🎨explanatory') "unexpected flags row: $($lines[3])"
 
     # Empty bar cells share the filled glyph, so check fill against the raw colours.
@@ -84,12 +84,41 @@ try {
     Assert-True ($emptyContextCells -eq 7) "34% context left $emptyContextCells of 10 cells empty instead of 7"
     $fiveHourBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█" + ("$esc[38;5;236m█" * 6)
     $sevenDayBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█$esc[38;5;221m█$esc[38;5;220m█$esc[38;5;214m█$esc[38;5;208m█" + ("$esc[38;5;236m█" * 2)
-    Assert-True ($colored[1].Contains($fiveHourBar)) '38% five-hour usage did not render a 4-cell gradient bar'
-    Assert-True ($colored[2].Contains($sevenDayBar)) '81% seven-day usage did not render an 8-cell gradient bar'
+    # Only the Claude rows carry the elapsed-time marker; agy reuses the plain bars.
+    $empty = "$esc[38;5;236m█"
+    $emptyMarker = "$esc[48;5;236;38;5;231m┃$esc[49m"
+    $fiveHourMarked = $fiveHourBar.Replace($empty * 6, ($empty * 3) + $emptyMarker + ($empty * 2))
+    $sevenDayMarked = $sevenDayBar.Replace($empty * 2, $emptyMarker + $empty)
+    Assert-True ($colored[1].Contains($fiveHourMarked)) '38% five-hour usage did not render a 4-cell gradient bar with a marker at 79% elapsed'
+    Assert-True ($colored[2].Contains($sevenDayMarked)) '81% seven-day usage did not render an 8-cell gradient bar with a marker at 89% elapsed'
 
     $usagePath = Join-Path $userProfile '.claude\usage-input.json'
     Assert-True ((Get-Content -Raw -LiteralPath $usagePath).Trim() -eq $payload) 'the payload was not published for the usage monitor'
     Assert-True (-not (Test-Path -LiteralPath "$usagePath.tmp")) 'the temporary usage file was left behind'
+
+    # Usage ahead of the clock keeps its fill colour behind the marker; a reset
+    # further away than the window clamps to the first cell.
+    $ahead = @{
+        rate_limits = @{
+            five_hour = @{ used_percentage = 80; resets_at = $now + 13000 }
+            seven_day = @{ used_percentage = 0; resets_at = $now + 9999999 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $aheadLines = @((Invoke-StatusLine -Payload $ahead -KeepColors) -split "`n")
+    Assert-True ($aheadLines[1].Contains("$esc[38;5;113m█$esc[48;5;149;38;5;231m┃$esc[49m$esc[38;5;185m█")) "the marker lost the fill colour: $($aheadLines[1])"
+    Assert-True ($aheadLines[2].Contains($emptyMarker + ($empty * 9))) "a distant reset did not clamp the marker: $($aheadLines[2])"
+    Assert-True ($aheadLines[2].Contains('day 1 of 7')) "a distant reset did not clamp the elapsed day: $($aheadLines[2])"
+
+    # Halfway through both windows, only usage beyond the 5-point margin is amber.
+    $pace = @{
+        rate_limits = @{
+            five_hour = @{ used_percentage = 54; resets_at = $now + 9000 }
+            seven_day = @{ used_percentage = 56; resets_at = $now + 302400 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $paceLines = @((Invoke-StatusLine -Payload $pace -KeepColors) -split "`n")
+    Assert-True ($paceLines[1].Contains(" · $esc[38;5;240m2h30m of 5h")) "usage within the pace margin was not dim: $($paceLines[1])"
+    Assert-True ($paceLines[2].Contains(" · $esc[38;5;214mday 4 of 7")) "usage over pace was not amber: $($paceLines[2])"
 
     $localized = @((Invoke-StatusLine -Payload $payload -Culture 'de-DE') -split "`n")
     Assert-True ($localized[0] -match '28\.8k/1\.0M │ \$4\.10$') "a comma-decimal culture changed number formatting: $($localized[0])"
@@ -107,7 +136,7 @@ try {
         model = @{ display_name = 'Opus 5.5' }
         rate_limits = @{ seven_day = @{ used_percentage = 5; resets_at = $now - 60 } }
     } | ConvertTo-Json -Depth 5
-    Assert-True ((Invoke-StatusLine -Payload $expired) -match '└ 7d ██████████   5%  ↺ now') 'an elapsed reset did not render as now'
+    Assert-True ((Invoke-StatusLine -Payload $expired) -match '└ 7d ██████████   5%  ↺ now(\n|$)') 'an elapsed reset did not render as now'
 
     # printf rounds exact midpoints to even; 1250 tokens and $0.125 are exact in binary.
     $midpoint = @{

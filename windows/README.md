@@ -400,8 +400,11 @@ linked into `%USERPROFILE%\.claude`:
 ```
 
 It shows the branch, model, effort, context usage, token count and session cost,
-plus the 5-hour and 7-day rate limits on Pro and Max plans. It also publishes
-each payload to `%USERPROFILE%\.claude\usage-input.json` for the Claude Usage
+plus the 5-hour and 7-day rate limits on Pro and Max plans. The `┃` in each
+limit bar marks how much of the window has elapsed, also shown as text after the
+reset countdown; fill past it means usage is outpacing the clock, and the text
+turns amber once usage is more than 5 points ahead. It also publishes each
+payload to `%USERPROFILE%\.claude\usage-input.json` for the Claude Usage
 Monitor. Claude Code keeps plugin and session state in `settings.json`, so that
 file is not linked; enable the status line there once:
 

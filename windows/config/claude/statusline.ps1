@@ -1,8 +1,11 @@
 ﻿# Usage-focused status line for Claude Code.
 #
 #   main │ Opus 5 medium │ 🔥 ██████░░░░ 34% │ 28.8k/1.0M │ $4.10
-#   ├ 5h ████░░░░░░  38%  ↺ 1h02m
-#   └ 7d ████████░░  81%  ↺ 17h00m
+#   ├ 5h ████░░░┃░░  38%  ↺ 1h02m · 3h57m of 5h
+#   └ 7d ████████┃░  81%  ↺ 17h00m · day 7 of 7
+#
+# ┃ marks how much of the window has elapsed: fill past it means usage is
+# outpacing the clock. The elapsed text turns amber once it is 5 points ahead.
 #
 # Rate-limit rows only appear for Pro/Max plans. Claude Code runs this on every
 # render, so run it with -NoProfile; absent or malformed fields fall back to
@@ -89,6 +92,7 @@ $reset = "$esc[0m"
 $muted = "$esc[38;5;244m" # secondary text
 $dim = "$esc[38;5;240m"   # tertiary text — tree glyphs, separators
 $cyan = "$esc[38;5;51m"
+$amber = "$esc[38;5;214m"
 $sep = "$dim│$reset"
 $barWidth = 10
 
@@ -119,9 +123,11 @@ function Format-TokenCount([double] $Count) {
 # Time-until from a unix epoch (e.g. 3d4h, 1h02m, 5m, now).
 function Format-Countdown([long] $Epoch) {
     $seconds = $Epoch - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    if ($seconds -lt 0) { return 'now' }
+    if ($seconds -lt 0) { 'now' } else { Format-Duration $seconds }
+}
 
-    $span = [TimeSpan]::FromSeconds($seconds)
+function Format-Duration([long] $Seconds) {
+    $span = [TimeSpan]::FromSeconds($Seconds)
     if ($span.Days -gt 0) { '{0}d{1}h' -f $span.Days, $span.Hours }
     elseif ($span.Hours -gt 0) { '{0}h{1:00}m' -f $span.Hours, $span.Minutes }
     else { '{0}m' -f $span.Minutes }
@@ -132,18 +138,19 @@ function Get-FilledCount([double] $Used, [int] $Width) {
 }
 
 # Filled bar whose colour ramps green → red across the filled span.
-function Format-GradientBar([double] $Used, [int] $Width) {
+# $Marker is the cell that carries the elapsed-time tick; -1 draws none.
+function Format-GradientBar([double] $Used, [int] $Width, [int] $Marker = -1) {
     $palette = 77, 113, 149, 185, 221, 220, 214, 208, 202, 196
     $filled = Get-FilledCount $Used $Width
     $bar = [System.Text.StringBuilder]::new()
     for ($i = 0; $i -lt $Width; $i++) {
+        $color = 236
         if ($i -lt $filled) {
             $index = if ($Width -gt 1) { [int] [Math]::Floor($i * 9 / ($Width - 1)) } else { 9 }
-            [void] $bar.Append("$esc[38;5;$($palette[$index])m█")
+            $color = $palette[$index]
         }
-        else {
-            [void] $bar.Append("$esc[38;5;236m█")
-        }
+        $cell = if ($i -eq $Marker) { "$esc[48;5;${color};38;5;231m┃$esc[49m" } else { "$esc[38;5;${color}m█" }
+        [void] $bar.Append($cell)
     }
     $bar.ToString() + $reset
 }
@@ -173,19 +180,36 @@ $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add($line)
 
 # --- Rate-limit rows (Pro/Max only) ---
-function Format-LimitRow([string] $Glyph, [string] $Label, [string] $Window) {
+function Format-LimitRow([string] $Glyph, [string] $Label, [string] $Window, [int] $WindowSeconds) {
     $used = Get-Number "rate_limits.$Window.used_percentage"
     if ($null -eq $used) { return $null }
 
-    $rounded = ConvertTo-Rounded $used
-    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth) " +
-        "$(Get-SeverityColor $used)$('{0,3}' -f $rounded)%$reset"
+    $marker = -1
+    $elapsedText = ''
     $resetsAt = Get-Number "rate_limits.$Window.resets_at"
-    if ($null -ne $resetsAt) { $row += "  $dim↺ $(Format-Countdown ([long] [Math]::Floor($resetsAt)))$reset" }
+    if ($null -ne $resetsAt) {
+        $remaining = $resetsAt - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        if ($remaining -gt 0) {
+            # A reset further away than the window counts as just started.
+            $elapsed = [Math]::Max(0.0, $WindowSeconds - $remaining)
+            $marker = [int] [Math]::Floor($barWidth * $elapsed / $WindowSeconds)
+            # The 5-point margin keeps the first minutes of a window from tripping it.
+            $paceColor = if ($used - 100 * $elapsed / $WindowSeconds -gt 5) { $amber } else { $dim }
+            $elapsedText = if ($WindowSeconds -ge 86400) {
+                " · ${paceColor}day $([Math]::Floor($elapsed / 86400) + 1) of $($WindowSeconds / 86400)"
+            }
+            else { " · $paceColor$(Format-Duration ([long] [Math]::Floor($elapsed))) of $($WindowSeconds / 3600)h" }
+        }
+    }
+
+    $rounded = ConvertTo-Rounded $used
+    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth $marker) " +
+        "$(Get-SeverityColor $used)$('{0,3}' -f $rounded)%$reset"
+    if ($null -ne $resetsAt) { $row += "  $dim↺ $(Format-Countdown ([long] [Math]::Floor($resetsAt)))$elapsedText$reset" }
     $row
 }
 
-foreach ($row in (Format-LimitRow '├' '5h' 'five_hour'), (Format-LimitRow '└' '7d' 'seven_day')) {
+foreach ($row in (Format-LimitRow '├' '5h' 'five_hour' 18000), (Format-LimitRow '└' '7d' 'seven_day' 604800)) {
     if ($row) { $lines.Add($row) }
 }
 
