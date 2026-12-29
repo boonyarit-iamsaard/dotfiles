@@ -38,6 +38,7 @@
     { "name": "commit-message", "source": "commit-message" },
     { "name": "edit-prose", "source": "edit-prose" },
     { "name": "runbook", "source": "runbook" },
+    { "name": "second-pass", "source": "second-pass" },
     { "name": "typescript-house-style", "source": "typescript-house-style" },
     { "name": "tutorial", "source": "tutorial" },
     {

@@ -18,9 +18,9 @@ reconciles the pinned Claude plugins during `update-skills`, and checks them in
 
 ## What lives here
 
-- **Personal skills** (`commit-message`, `edit-prose`, `runbook`, `tutorial`,
-  `typescript-house-style`): written by the owner and kept once, in this folder.
-  `edit-prose` links its rules from the `humanizer` checkout at
+- **Personal skills** (`commit-message`, `edit-prose`, `runbook`, `second-pass`,
+  `tutorial`, `typescript-house-style`): written by the owner and kept once, in
+  this folder. `edit-prose` links its rules from the `humanizer` checkout at
   `~/workspace/personal/humanizer`.
 - **Vendored skills** in `vendor/`: third-party payloads kept byte for byte at
   the pins recorded under `vendor` in the manifest. `.gitattributes` and
