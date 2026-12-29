@@ -638,8 +638,9 @@ The shared manifest at `../shared/skills/skills.json` declares the promoted
 `engineering` and `productivity` buckets, personal skills, vendored payloads,
 and pinned Claude plugins. Windows uses the `agents` and `claude` consumers; the
 sync migrates the previous `codex` ownership records automatically. Personal
-skills (`commit-message`, `typescript-house-style`, `edit-prose`, `runbook`) and
-vendored Impeccable and Ponytail live under `../shared/skills/`.
+skills (`commit-message`, `typescript-house-style`, `edit-prose`, `runbook`,
+`second-pass`) and vendored Impeccable and Ponytail live under
+`../shared/skills/`.
 
 Claude receives Ponytail through its pinned plugin, including the session hook
 and slash commands. The sync removes its old managed Ponytail skill links so
