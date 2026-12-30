@@ -1,4 +1,4 @@
-"""Tests for the macOS Antigravity CLI (agy) status line."""
+"""Tests for the macOS Antigravity CLI (agy) and Claude Code status lines."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 
 MACOS_DIR = Path(__file__).resolve().parent.parent
 AGY_STATUSLINE = MACOS_DIR / ".gemini" / "antigravity-cli" / "statusline.sh"
+CLAUDE_STATUSLINE = MACOS_DIR / "claude" / ".claude" / "statusline.sh"
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -23,6 +24,7 @@ def strip_ansi(text: str) -> str:
 def run_statusline(
     payload: dict | str,
     *,
+    command: tuple[str, ...] = (str(AGY_STATUSLINE),),
     env_overrides: dict[str, str] | None = None,
     keep_colors: bool = False,
 ) -> list[str]:
@@ -32,7 +34,7 @@ def run_statusline(
     if env_overrides:
         env.update(env_overrides)
     result = subprocess.run(
-        [str(AGY_STATUSLINE)],
+        command,
         input=raw,
         capture_output=True,
         text=True,
@@ -292,6 +294,57 @@ class AgyStatusLineTest(unittest.TestCase):
         lines = run_statusline(pace, keep_colors=True)
         self.assertIn(f" · {esc}[38;5;240m2h30m of 5h", lines[1])
         self.assertIn(f" · {esc}[38;5;214mday 4 of 7", lines[2])
+
+
+class ClaudeStatusLineTest(unittest.TestCase):
+    def limit_rows(self, five_hour: dict, seven_day: dict, **kwargs) -> list[str]:
+        payload = {
+            "model": {"display_name": "Opus 5.5"},
+            "thinking": {"enabled": True},
+            "rate_limits": {"five_hour": five_hour, "seven_day": seven_day},
+        }
+        lines = run_statusline(payload, command=("sh", str(CLAUDE_STATUSLINE)), **kwargs)
+        self.assertEqual(len(lines), 3)
+        return lines[1:]
+
+    def test_elapsed_marker_and_text(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        rows = self.limit_rows(
+            {"used_percentage": 38.2, "resets_at": now + 3750},
+            {"used_percentage": 81, "resets_at": now + 61250},
+        )
+        self.assertEqual(rows[0], "├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h")
+        self.assertEqual(rows[1], "└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7")
+
+    def test_missing_and_expired_resets_have_no_marker(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        rows = self.limit_rows(
+            {"used_percentage": 100},
+            {"used_percentage": 5, "resets_at": now - 60},
+        )
+        self.assertEqual(rows[0], "├ 5h ██████████ 100%")
+        self.assertEqual(rows[1], "└ 7d ██████████   5%  ↺ now")
+
+    def test_marker_keeps_fill_color_and_distant_reset_clamps(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        rows = self.limit_rows(
+            {"used_percentage": 80, "resets_at": now + 13000},
+            {"used_percentage": 0, "resets_at": now + 9999999},
+            keep_colors=True,
+        )
+        self.assertIn("\x1b[48;5;149;38;5;231m┃\x1b[49m", rows[0])
+        self.assertIn("\x1b[48;5;236;38;5;231m┃\x1b[49m" + "\x1b[38;5;236m█" * 9, rows[1])
+        self.assertIn("day 1 of 7", rows[1])
+
+    def test_pace_margin_colors(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        rows = self.limit_rows(
+            {"used_percentage": 54, "resets_at": now + 9000},
+            {"used_percentage": 56, "resets_at": now + 302400},
+            keep_colors=True,
+        )
+        self.assertIn(" · \x1b[38;5;240m2h30m of 5h", rows[0])
+        self.assertIn(" · \x1b[38;5;214mday 4 of 7", rows[1])
 
 
 if __name__ == "__main__":

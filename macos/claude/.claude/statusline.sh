@@ -2,9 +2,12 @@
 # Usage-focused status line for Claude Code.
 #
 #   main │ Opus 5 medium │ 🔥 ██████░░░░ 34% │ 28.8k/1.0M │ $4.10 │ +82/-13
-#   ├ 5h ████░░░░░░  38%  ↺ 1h02m
-#   └ 7d ████████░░  81%  ↺ 17h00m
+#   ├ 5h ████░░░┃░░  38%  ↺ 1h02m · 3h57m of 5h
+#   └ 7d ████████┃░  81%  ↺ 17h00m · day 7 of 7
 #   ⚡fast 🎨explanatory
+#
+# ┃ marks how much of the window has elapsed: fill past it means usage is
+# outpacing the clock. The elapsed text turns amber once it is 5 points ahead.
 #
 # Rate-limit rows only appear for Pro/Max plans, and each window can be absent
 # independently. The flag row only appears when something is off its default.
@@ -20,10 +23,10 @@ RESET="${E}[0m"
 MUTED="${E}[38;5;244m"   # secondary text
 DIM="${E}[38;5;240m"     # tertiary — tree glyphs, separators
 CYAN="${E}[38;5;51m"
+AMBER="${E}[38;5;214m"
 GREEN="${E}[1;38;5;77m"
 YELLOW="${E}[1;38;5;220m"
 RED="${E}[1;38;5;196m"
-EMPTY="${E}[38;5;236m"   # unfilled bar track
 SEP="${DIM}│${RESET}"
 
 BLOCK='█'
@@ -86,24 +89,16 @@ filled() { # used-percent -> how many of the ten cells are lit
   printf '%s' "$_n"
 }
 
-gradient_bar() { # used-percent — colour ramps across the filled span
-  _n=$(filled "$1") _out='' _i=0
+gradient_bar() { # used-percent [marker-index] — colour ramps across the filled span
+  _n=$(filled "$1") _m=${2:--1} _out='' _i=0
   for _c in $GRADIENT; do
-    _i=$(( _i + 1 ))
-    if [ "$_i" -le "$_n" ]
-      then _out="${_out}${E}[38;5;${_c}m${BLOCK}"
-      else _out="${_out}${EMPTY}${BLOCK}"
+    if [ "$_i" -lt "$_n" ]; then _col=$_c; else _col=236; fi
+    if [ "$_i" -eq "$_m" ]; then
+      _out="${_out}${E}[48;5;${_col};38;5;231m┃${E}[49m"
+    else
+      _out="${_out}${E}[38;5;${_col}m${BLOCK}"
     fi
-  done
-  printf '%s%s' "$_out" "$RESET"
-}
-
-solid_bar() { # used-percent — one severity colour for the whole filled span
-  _n=$(filled "$1") _out=$(color_for "$1") _i=0
-  while [ "$_i" -lt 10 ]; do
     _i=$(( _i + 1 ))
-    [ "$_i" -eq $(( _n + 1 )) ] && _out="${_out}${EMPTY}"
-    _out="${_out}${BLOCK}"
   done
   printf '%s%s' "$_out" "$RESET"
 }
@@ -115,13 +110,17 @@ human() { # token count -> 16.7k, 1.2M
   fi
 }
 
-countdown() { # seconds remaining -> 3d4h, 1h02m, 5m, now
-  [ "$1" -le 0 ] && { printf 'now'; return; }
+duration() { # non-negative seconds -> 3d4h, 1h02m, 5m
   _d=$(( $1 / 86400 )) _h=$(( $1 % 86400 / 3600 )) _m=$(( $1 % 3600 / 60 ))
   if   [ "$_d" -gt 0 ]; then printf '%dd%dh' "$_d" "$_h"
   elif [ "$_h" -gt 0 ]; then printf '%dh%02dm' "$_h" "$_m"
   else printf '%dm' "$_m"
   fi
+}
+
+countdown() { # seconds remaining -> 3d4h, 1h02m, 5m, now
+  [ "$1" -lt 0 ] && { printf 'now'; return; }
+  duration "$1"
 }
 
 # --- line 1: branch, model, context, cost ---
@@ -150,9 +149,26 @@ out=$line1
 
 # --- rate-limit rows (Pro/Max only) ---
 
-limit_row() { # glyph label used-percent seconds-left
-  _row="${DIM}$1${RESET} ${MUTED}$2${RESET} $(solid_bar "$3") $(color_for "$3")$(printf '%3d' "$3")%${RESET}"
-  [ -n "$4" ] && _row="${_row}  ${DIM}↺ $(countdown "$4")${RESET}"
+limit_row() { # glyph label used-percent seconds-left window-seconds
+  _marker=-1 _elapsed_text=''
+  if [ -n "$4" ] && [ "$4" -gt 0 ]; then
+    _elapsed=$(( $5 - $4 ))
+    [ "$_elapsed" -lt 0 ] && _elapsed=0
+    _marker=$(( 10 * _elapsed / $5 ))
+    # The 5-point margin keeps the first minutes of a window from tripping it.
+    if [ $(( ($3 - 5) * $5 )) -gt $(( 100 * _elapsed )) ]; then
+      _pace_color=$AMBER
+    else
+      _pace_color=$DIM
+    fi
+    if [ "$5" -ge 86400 ]; then
+      _elapsed_text=" · ${_pace_color}day $(( _elapsed / 86400 + 1 )) of $(( $5 / 86400 ))"
+    else
+      _elapsed_text=" · ${_pace_color}$(duration "$_elapsed") of $(( $5 / 3600 ))h"
+    fi
+  fi
+  _row="${DIM}$1${RESET} ${MUTED}$2${RESET} $(gradient_bar "$3" "$_marker") $(color_for "$3")$(printf '%3d' "$3")%${RESET}"
+  [ -n "$4" ] && _row="${_row}  ${DIM}↺ $(countdown "$4")${_elapsed_text}${RESET}"
   printf '%s' "$_row"
 }
 
@@ -162,11 +178,11 @@ if [ -n "$fh_pct" ]; then
   glyph='├'
   [ -n "$sd_pct" ] || glyph='└'
   out="${out}
-$(limit_row "$glyph" '5h' "$fh_pct" "$fh_left")"
+$(limit_row "$glyph" '5h' "$fh_pct" "$fh_left" 18000)"
 fi
 if [ -n "$sd_pct" ]; then
   out="${out}
-$(limit_row '└' '7d' "$sd_pct" "$sd_left")"
+$(limit_row '└' '7d' "$sd_pct" "$sd_left" 604800)"
 fi
 
 # --- flag row — only what is off its default ---
