@@ -336,9 +336,12 @@ The usage-focused status line for `agy` is tracked at
 `~/.gemini/antigravity-cli` by `scripts/check-links --create`.
 
 It matches the Claude Code status line layout (branch or folder, model, effort,
-context bar, token count, and optional quota/rate-limit rows). Antigravity CLI
-keeps user preferences in `~/.gemini/antigravity-cli/settings.json`, so that
-file is not linked; register the script once inside `agy`:
+context bar, token count, and optional quota/rate-limit rows). The `┃` in each
+limit bar marks how much of the window has elapsed, also shown as text after the
+reset countdown; fill past it means usage is outpacing the clock, and the text
+turns amber once usage is more than 5 points ahead. Antigravity CLI keeps user
+preferences in `~/.gemini/antigravity-cli/settings.json`, so that file is not
+linked; register the script once inside `agy`:
 
 ```text
 /statusline /Users/<you>/.gemini/antigravity-cli/statusline.sh

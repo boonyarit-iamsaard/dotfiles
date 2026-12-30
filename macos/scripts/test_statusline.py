@@ -75,22 +75,27 @@ class AgyStatusLineTest(unittest.TestCase):
             lines[0],
             "project │ Gemini Neon (Medium) │ 🔥 ██████████ 34% │ 28.8k/1.0M │ $4.10",
         )
-        self.assertEqual(lines[1], "├ 5h ██████████  38%  ↺ 1h02m")
-        self.assertEqual(lines[2], "└ 7d ██████████  81%  ↺ 17h00m")
+        self.assertEqual(lines[1], "├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h")
+        self.assertEqual(lines[2], "└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7")
 
         colored = run_statusline(payload, keep_colors=True)
         esc = "\x1b"
         empty_cells = colored[0].count(f"{esc}[38;5;236m█")
         self.assertEqual(empty_cells, 7)
 
+        empty = f"{esc}[38;5;236m█"
+        empty_marker = f"{esc}[48;5;236;38;5;231m┃{esc}[49m"
         five_hour_bar = (
             f"{esc}[38;5;77m█{esc}[38;5;113m█{esc}[38;5;149m█{esc}[38;5;185m█"
-            + f"{esc}[38;5;236m█" * 6
+            + empty * 3
+            + empty_marker
+            + empty * 2
         )
         seven_day_bar = (
             f"{esc}[38;5;77m█{esc}[38;5;113m█{esc}[38;5;149m█{esc}[38;5;185m█"
             f"{esc}[38;5;221m█{esc}[38;5;220m█{esc}[38;5;214m█{esc}[38;5;208m█"
-            + f"{esc}[38;5;236m█" * 2
+            + empty_marker
+            + empty
         )
         self.assertIn(five_hour_bar, colored[1])
         self.assertIn(seven_day_bar, colored[2])
@@ -146,8 +151,8 @@ class AgyStatusLineTest(unittest.TestCase):
         }
         lines = run_statusline(payload)
         self.assertEqual(len(lines), 3)
-        self.assertEqual(lines[1], "├ 5h ██████████  38%  ↺ 1h02m")
-        self.assertEqual(lines[2], "└ 7d ██████████  81%  ↺ 17h00m")
+        self.assertEqual(lines[1], "├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h")
+        self.assertEqual(lines[2], "└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7")
 
     def test_quota_claude_3p_buckets(self) -> None:
         payload = {
@@ -167,8 +172,8 @@ class AgyStatusLineTest(unittest.TestCase):
         }
         lines = run_statusline(payload)
         self.assertEqual(len(lines), 3)
-        self.assertEqual(lines[1], "├ 5h ██████████  55%  ↺ 10m")
-        self.assertEqual(lines[2], "└ 7d ██████████  75%  ↺ 1d0h")
+        self.assertEqual(lines[1], "├ 5h █████████┃  55%  ↺ 10m · 4h50m of 5h")
+        self.assertEqual(lines[2], "└ 7d ████████┃█  75%  ↺ 1d0h · day 7 of 7")
 
     def test_quota_prefix_fallback(self) -> None:
         payload = {
@@ -180,7 +185,7 @@ class AgyStatusLineTest(unittest.TestCase):
         }
         lines = run_statusline(payload)
         self.assertEqual(len(lines), 2)
-        self.assertEqual(lines[1], "├ 5h ██████████  20%  ↺ 10m")
+        self.assertEqual(lines[1], "├ 5h █████████┃  20%  ↺ 10m · 4h50m of 5h")
 
     def test_elapsed_and_missing_resets(self) -> None:
         now = int(datetime.now(timezone.utc).timestamp())
@@ -253,6 +258,40 @@ class AgyStatusLineTest(unittest.TestCase):
         fallback = run_statusline("not json")
         self.assertEqual(len(fallback), 1)
         self.assertRegex(fallback[0], r"^\S+ │ \? │ 🔥 ██████████ 0%$")
+
+    def test_marker_keeps_fill_color_and_distant_reset_clamps(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        esc = "\x1b"
+        empty = f"{esc}[38;5;236m█"
+        empty_marker = f"{esc}[48;5;236;38;5;231m┃{esc}[49m"
+        ahead = {
+            "workspace": {"current_dir": str(self.project_dir)},
+            "rate_limits": {
+                "five_hour": {"used_percentage": 80, "resets_at": now + 13000},
+                "seven_day": {"used_percentage": 0, "resets_at": now + 9999999},
+            },
+        }
+        lines = run_statusline(ahead, keep_colors=True)
+        self.assertIn(
+            f"{esc}[38;5;113m█{esc}[48;5;149;38;5;231m┃{esc}[49m{esc}[38;5;185m█",
+            lines[1],
+        )
+        self.assertIn(empty_marker + empty * 9, lines[2])
+        self.assertIn("day 1 of 7", lines[2])
+
+    def test_pace_margin_colors(self) -> None:
+        now = int(datetime.now(timezone.utc).timestamp())
+        esc = "\x1b"
+        pace = {
+            "workspace": {"current_dir": str(self.project_dir)},
+            "rate_limits": {
+                "five_hour": {"used_percentage": 54, "resets_at": now + 9000},
+                "seven_day": {"used_percentage": 56, "resets_at": now + 302400},
+            },
+        }
+        lines = run_statusline(pace, keep_colors=True)
+        self.assertIn(f" · {esc}[38;5;240m2h30m of 5h", lines[1])
+        self.assertIn(f" · {esc}[38;5;214mday 4 of 7", lines[2])
 
 
 if __name__ == "__main__":
