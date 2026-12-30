@@ -84,7 +84,7 @@ try {
     Assert-True ($emptyContextCells -eq 7) "34% context left $emptyContextCells of 10 cells empty instead of 7"
     $fiveHourBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█" + ("$esc[38;5;236m█" * 6)
     $sevenDayBar = "$esc[38;5;77m█$esc[38;5;113m█$esc[38;5;149m█$esc[38;5;185m█$esc[38;5;221m█$esc[38;5;220m█$esc[38;5;214m█$esc[38;5;208m█" + ("$esc[38;5;236m█" * 2)
-    # Only the Claude rows carry the elapsed-time marker; agy reuses the plain bars.
+    # Both Claude and agy rate/quota rows carry the elapsed-time marker.
     $empty = "$esc[38;5;236m█"
     $emptyMarker = "$esc[48;5;236;38;5;231m┃$esc[49m"
     $fiveHourMarked = $fiveHourBar.Replace($empty * 6, ($empty * 3) + $emptyMarker + ($empty * 2))
@@ -191,11 +191,11 @@ try {
     $agyFullLines = @((Invoke-StatusLine -Payload $agyFullPayload -ScriptPath $agyStatusLinePath) -split "`n")
     Assert-True ($agyFullLines.Count -eq 3) "agy full payload rendered $($agyFullLines.Count) lines instead of 3"
     Assert-True ($agyFullLines[0] -eq 'project │ Gemini Neon (Medium) │ 🔥 ██████████ 34% │ 28.8k/1.0M │ $4.10') "unexpected agy first line: $($agyFullLines[0])"
-    Assert-True ($agyFullLines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected agy 5h row: $($agyFullLines[1])"
-    Assert-True ($agyFullLines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected agy 7d row: $($agyFullLines[2])"
+    Assert-True ($agyFullLines[1] -eq '├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h') "unexpected agy 5h row: $($agyFullLines[1])"
+    Assert-True ($agyFullLines[2] -eq '└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7') "unexpected agy 7d row: $($agyFullLines[2])"
     $agyColored = @((Invoke-StatusLine -Payload $agyFullPayload -KeepColors -ScriptPath $agyStatusLinePath) -split "`n")
-    Assert-True ($agyColored[1].Contains($fiveHourBar)) 'agy 38% five-hour usage did not render a 4-cell gradient bar'
-    Assert-True ($agyColored[2].Contains($sevenDayBar)) 'agy 81% seven-day usage did not render an 8-cell gradient bar'
+    Assert-True ($agyColored[1].Contains($fiveHourMarked)) 'agy 38% five-hour usage did not render a 4-cell gradient bar with a marker'
+    Assert-True ($agyColored[2].Contains($sevenDayMarked)) 'agy 81% seven-day usage did not render an 8-cell gradient bar with a marker'
     Assert-True (-not (Test-Path -LiteralPath $usagePath)) 'agy status line should not write ~/.claude/usage-input.json'
 
     $agyEffortPayload = @{
@@ -229,8 +229,8 @@ try {
     } | ConvertTo-Json -Depth 5
     $agyQuotaGeminiLines = @((Invoke-StatusLine -Payload $agyQuotaGemini -ScriptPath $agyStatusLinePath) -split "`n")
     Assert-True ($agyQuotaGeminiLines.Count -eq 3) "agy gemini quota rendered $($agyQuotaGeminiLines.Count) lines instead of 3"
-    Assert-True ($agyQuotaGeminiLines[1] -eq '├ 5h ██████████  38%  ↺ 1h02m') "unexpected agy gemini-5h row: $($agyQuotaGeminiLines[1])"
-    Assert-True ($agyQuotaGeminiLines[2] -eq '└ 7d ██████████  81%  ↺ 17h00m') "unexpected agy gemini-weekly row: $($agyQuotaGeminiLines[2])"
+    Assert-True ($agyQuotaGeminiLines[1] -eq '├ 5h ███████┃██  38%  ↺ 1h02m · 3h57m of 5h') "unexpected agy gemini-5h row: $($agyQuotaGeminiLines[1])"
+    Assert-True ($agyQuotaGeminiLines[2] -eq '└ 7d ████████┃█  81%  ↺ 17h00m · day 7 of 7') "unexpected agy gemini-weekly row: $($agyQuotaGeminiLines[2])"
 
     $agyQuotaClaude = @{
         workspace = @{ current_dir = $projectDir }
@@ -249,8 +249,55 @@ try {
     } | ConvertTo-Json -Depth 5
     $agyQuotaClaudeLines = @((Invoke-StatusLine -Payload $agyQuotaClaude -ScriptPath $agyStatusLinePath) -split "`n")
     Assert-True ($agyQuotaClaudeLines.Count -eq 3) "agy 3p quota rendered $($agyQuotaClaudeLines.Count) lines instead of 3"
-    Assert-True ($agyQuotaClaudeLines[1] -eq '├ 5h ██████████  55%  ↺ 10m') "unexpected agy 3p-5h row: $($agyQuotaClaudeLines[1])"
-    Assert-True ($agyQuotaClaudeLines[2] -eq '└ 7d ██████████  75%  ↺ 1d0h') "unexpected agy 3p-weekly row: $($agyQuotaClaudeLines[2])"
+    Assert-True ($agyQuotaClaudeLines[1] -eq '├ 5h █████████┃  55%  ↺ 10m · 4h50m of 5h') "unexpected agy 3p-5h row: $($agyQuotaClaudeLines[1])"
+    Assert-True ($agyQuotaClaudeLines[2] -eq '└ 7d ████████┃█  75%  ↺ 1d0h · day 7 of 7') "unexpected agy 3p-weekly row: $($agyQuotaClaudeLines[2])"
+
+    $agyAhead = @{
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon' }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.20; reset_in_seconds = 13000 }
+            'gemini-weekly' = @{ remaining_fraction = 1.0; reset_in_seconds = 9999999 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $agyAheadLines = @((Invoke-StatusLine -Payload $agyAhead -KeepColors -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyAheadLines[1].Contains("$esc[38;5;113m█$esc[48;5;149;38;5;231m┃$esc[49m$esc[38;5;185m█")) "agy marker lost the fill colour: $($agyAheadLines[1])"
+    Assert-True ($agyAheadLines[2].Contains($emptyMarker + ($empty * 9))) "agy distant reset did not clamp the marker: $($agyAheadLines[2])"
+    Assert-True ($agyAheadLines[2].Contains('day 1 of 7')) "agy distant reset did not clamp the elapsed day: $($agyAheadLines[2])"
+
+    $agyPace = @{
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon' }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.46; reset_in_seconds = 9000 }
+            'gemini-weekly' = @{ remaining_fraction = 0.44; reset_in_seconds = 302400 }
+        }
+    } | ConvertTo-Json -Depth 5
+    $agyPaceLines = @((Invoke-StatusLine -Payload $agyPace -KeepColors -ScriptPath $agyStatusLinePath) -split "`n")
+    Assert-True ($agyPaceLines[1].Contains(" · $esc[38;5;240m2h30m of 5h")) "agy usage within pace margin was not dim: $($agyPaceLines[1])"
+    Assert-True ($agyPaceLines[2].Contains(" · $esc[38;5;214mday 4 of 7")) "agy usage over pace was not amber: $($agyPaceLines[2])"
+
+    $agyExpired = @{
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon' }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.95; reset_in_seconds = -60 }
+        }
+    } | ConvertTo-Json -Depth 5
+    Assert-True ((Invoke-StatusLine -Payload $agyExpired -ScriptPath $agyStatusLinePath) -match '├ 5h ██████████   5%  ↺ now(\n|$)') 'agy elapsed reset did not render as now'
+
+    $agyMissingReset = @{
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon' }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.0 }
+        }
+    } | ConvertTo-Json -Depth 5
+    Assert-True ((Invoke-StatusLine -Payload $agyMissingReset -ScriptPath $agyStatusLinePath) -match '├ 5h ██████████ 100%(\n|$)') 'agy missing reset should omit reset countdown and elapsed text'
+
+    $agyZeroRemaining = @{
+        model = @{ id = 'gemini-neon'; display_name = 'Gemini Neon' }
+        quota = @{
+            'gemini-5h' = @{ remaining_fraction = 0.95; reset_in_seconds = 0 }
+        }
+    } | ConvertTo-Json -Depth 5
+    Assert-True ((Invoke-StatusLine -Payload $agyZeroRemaining -ScriptPath $agyStatusLinePath) -match '├ 5h ██████████   5%  ↺ 0m(\n|$)') 'agy zero remaining reset should omit marker and elapsed text'
 
     $agyMinimal = @{
         workspace = @{ current_dir = $projectDir }

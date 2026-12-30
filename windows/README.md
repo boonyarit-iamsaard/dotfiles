@@ -428,9 +428,10 @@ The usage-focused status line for `agy` is tracked at
 ```
 
 It matches the Claude Code status line layout (branch or folder, model, effort,
-context bar, token count, and optional quota/rate-limit rows). Antigravity CLI
-keeps user preferences in `%USERPROFILE%\.gemini\antigravity-cli\settings.json`,
-so that file is not linked; register the script once inside `agy`:
+context bar, token count, and optional quota/rate-limit rows with the same
+elapsed-time marker and pace indicator). Antigravity CLI keeps user preferences
+in `%USERPROFILE%\.gemini\antigravity-cli\settings.json`, so that file is not
+linked; register the script once inside `agy`:
 
 ```text
 /statusline pwsh -NoProfile -NonInteractive -File C:/Users/boony/.gemini/antigravity-cli/statusline.ps1

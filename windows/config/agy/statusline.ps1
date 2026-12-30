@@ -1,8 +1,11 @@
 ﻿# Usage-focused status line for Antigravity CLI (agy).
 #
 #   main │ Gemini Neon (Medium) │ 🔥 ██████░░░░ 34% │ 28.8k/1.0M │ $4.10
-#   ├ 5h ████░░░░░░  38%  ↺ 1h02m
-#   └ 7d ████████░░  81%  ↺ 17h00m
+#   ├ 5h ████░░░┃░░  38%  ↺ 1h02m · 3h57m of 5h
+#   └ 7d ████████┃░  81%  ↺ 17h00m · day 7 of 7
+#
+# ┃ marks how much of the window has elapsed: fill past it means usage is
+# outpacing the clock. The elapsed text turns amber once it is 5 points ahead.
 #
 # Matches the Claude Code status line visual style. Absent or malformed fields
 # fall back to defaults instead of failing.
@@ -73,6 +76,7 @@ $reset = "$esc[0m"
 $muted = "$esc[38;5;244m" # secondary text
 $dim = "$esc[38;5;240m"   # tertiary text — tree glyphs, separators
 $cyan = "$esc[38;5;51m"
+$amber = "$esc[38;5;214m"
 $sep = "$dim│$reset"
 $barWidth = 10
 
@@ -110,28 +114,24 @@ function Format-Duration([long] $Seconds) {
     else { '{0}m' -f $span.Minutes }
 }
 
-# Time-until from a unix epoch.
-function Format-Countdown([long] $Epoch) {
-    Format-Duration ($Epoch - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
-}
-
 function Get-FilledCount([double] $Used, [int] $Width) {
     [Math]::Clamp((ConvertTo-Rounded ($Width * $Used / 100)), 0, $Width)
 }
 
 # Filled bar whose colour ramps green → red across the filled span.
-function Format-GradientBar([double] $Used, [int] $Width) {
+# $Marker is the cell that carries the elapsed-time tick; -1 draws none.
+function Format-GradientBar([double] $Used, [int] $Width, [int] $Marker = -1) {
     $palette = 77, 113, 149, 185, 221, 220, 214, 208, 202, 196
     $filled = Get-FilledCount $Used $Width
     $bar = [System.Text.StringBuilder]::new()
     for ($i = 0; $i -lt $Width; $i++) {
+        $color = 236
         if ($i -lt $filled) {
             $index = if ($Width -gt 1) { [int] [Math]::Floor($i * 9 / ($Width - 1)) } else { 9 }
-            [void] $bar.Append("$esc[38;5;$($palette[$index])m█")
+            $color = $palette[$index]
         }
-        else {
-            [void] $bar.Append("$esc[38;5;236m█")
-        }
+        $cell = if ($i -eq $Marker) { "$esc[48;5;${color};38;5;231m┃$esc[49m" } else { "$esc[38;5;${color}m█" }
+        [void] $bar.Append($cell)
     }
     $bar.ToString() + $reset
 }
@@ -173,55 +173,73 @@ $lines = [System.Collections.Generic.List[string]]::new()
 $lines.Add($line)
 
 # --- Quota / rate-limit rows ---
-function Format-UsageRow([string] $Glyph, [string] $Label, [double] $Used, [string] $ResetText) {
+function Format-UsageRow([string] $Glyph, [string] $Label, [double] $Used, [Nullable[double]] $RemainingSeconds, [int] $WindowSeconds) {
+    $marker = -1
+    $elapsedText = ''
+    if ($null -ne $RemainingSeconds -and $RemainingSeconds -gt 0) {
+        # A reset further away than the window counts as just started.
+        $elapsed = [Math]::Max(0.0, $WindowSeconds - $RemainingSeconds)
+        $marker = [int] [Math]::Floor($barWidth * $elapsed / $WindowSeconds)
+        # The 5-point margin keeps the first minutes of a window from tripping it.
+        $paceColor = if ($Used - 100 * $elapsed / $WindowSeconds -gt 5) { $amber } else { $dim }
+        $elapsedText = if ($WindowSeconds -ge 86400) {
+            " · ${paceColor}day $([Math]::Floor($elapsed / 86400) + 1) of $($WindowSeconds / 86400)"
+        }
+        else { " · $paceColor$(Format-Duration ([long] [Math]::Floor($elapsed))) of $($WindowSeconds / 3600)h" }
+    }
+
     $rounded = ConvertTo-Rounded $Used
-    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth) " +
-        "$(Get-SeverityColor $used)$('{0,3}' -f $rounded)%$reset"
-    if ($ResetText) { $row += "  $dim↺ $ResetText$reset" }
+    $row = "$dim$Glyph$reset $muted$Label$reset $(Format-GradientBar $rounded $barWidth $marker) " +
+        "$(Get-SeverityColor $Used)$('{0,3}' -f $rounded)%$reset"
+    if ($null -ne $RemainingSeconds) { $row += "  $dim↺ $(Format-Duration ([long] [Math]::Floor($RemainingSeconds)))$elapsedText$reset" }
     $row
 }
 
-function Format-RateLimitRow([string] $Glyph, [string] $Label, [string] $Window) {
+function Format-RateLimitRow([string] $Glyph, [string] $Label, [string] $Window, [int] $WindowSeconds) {
     $used = Get-Number "rate_limits.$Window.used_percentage"
     if ($null -eq $used) { return $null }
 
     $resetsAt = Get-Number "rate_limits.$Window.resets_at"
-    $resetText = if ($null -ne $resetsAt) { Format-Countdown ([long] [Math]::Floor($resetsAt)) } else { $null }
-    Format-UsageRow $Glyph $Label $used $resetText
+    [Nullable[double]] $remainingSeconds = if ($null -ne $resetsAt) {
+        $resetsAt - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    }
+    else { $null }
+    Format-UsageRow $Glyph $Label $used $remainingSeconds $WindowSeconds
 }
 
-function Format-QuotaBucketRow([string] $Glyph, [string] $Label, [string] $Bucket) {
-    $remaining = Get-Number "quota.$Bucket.remaining_fraction"
-    if ($null -eq $remaining) { return $null }
+function Format-QuotaBucketRow([string] $Glyph, [string] $Label, [string] $Bucket, [int] $WindowSeconds) {
+    $remainingFraction = Get-Number "quota.$Bucket.remaining_fraction"
+    if ($null -eq $remainingFraction) { return $null }
 
-    $used = (1.0 - $remaining) * 100.0
+    $used = (1.0 - $remainingFraction) * 100.0
     $resetInSeconds = Get-Number "quota.$Bucket.reset_in_seconds"
-    $resetText = $null
+    [Nullable[double]] $remainingSeconds = $null
     if ($null -ne $resetInSeconds) {
-        $resetText = Format-Duration ([long] [Math]::Floor($resetInSeconds))
+        $remainingSeconds = $resetInSeconds
     }
     else {
         $resetTime = Get-Field "quota.$Bucket.reset_time"
+        $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
         if ($resetTime -is [datetime]) {
-            $resetText = Format-Countdown ([DateTimeOffset]::new($resetTime.ToUniversalTime(), [TimeSpan]::Zero)).ToUnixTimeSeconds()
+            $remainingSeconds = ([DateTimeOffset]::new($resetTime.ToUniversalTime(), [TimeSpan]::Zero)).ToUnixTimeSeconds() - $now
         }
         elseif ($resetTime -is [DateTimeOffset]) {
-            $resetText = Format-Countdown $resetTime.ToUnixTimeSeconds()
+            $remainingSeconds = $resetTime.ToUnixTimeSeconds() - $now
         }
         elseif ($resetTime -is [string]) {
             $dto = [DateTimeOffset]::MinValue
             if ([DateTimeOffset]::TryParse($resetTime, $invariant, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref] $dto)) {
-                $resetText = Format-Countdown $dto.ToUnixTimeSeconds()
+                $remainingSeconds = $dto.ToUnixTimeSeconds() - $now
             }
         }
     }
-    Format-UsageRow $Glyph $Label $used $resetText
+    Format-UsageRow $Glyph $Label $used $remainingSeconds $WindowSeconds
 }
 
 $rateLimitRows = @(
     @(
-        (Format-RateLimitRow '├' '5h' 'five_hour')
-        (Format-RateLimitRow '└' '7d' 'seven_day')
+        (Format-RateLimitRow '├' '5h' 'five_hour' 18000)
+        (Format-RateLimitRow '└' '7d' 'seven_day' 604800)
     ) | Where-Object { $_ }
 )
 
@@ -238,7 +256,7 @@ elseif ($null -ne (Get-Field 'quota')) {
         $prefix = $fallbackPrefix
     }
 
-    foreach ($row in (Format-QuotaBucketRow '├' '5h' "$prefix-5h"), (Format-QuotaBucketRow '└' '7d' "$prefix-weekly")) {
+    foreach ($row in (Format-QuotaBucketRow '├' '5h' "$prefix-5h" 18000), (Format-QuotaBucketRow '└' '7d' "$prefix-weekly" 604800)) {
         if ($row) { $lines.Add($row) }
     }
 }
