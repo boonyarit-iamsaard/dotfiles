@@ -7,6 +7,7 @@ plugins=(
   zsh-autosuggestions
   zsh-syntax-highlighting
 )
+VI_MODE_SET_CURSOR=true
 
 source $ZSH/oh-my-zsh.sh
 
