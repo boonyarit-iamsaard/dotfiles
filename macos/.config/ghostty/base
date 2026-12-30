@@ -2,11 +2,17 @@
 # font-size               = 14.5
 # adjust-cell-height      = 2.5%
 
-font-family             = "JetBrainsMono Nerd Font Mono"
+font-family             = "OpenMono Nerd"
 font-size               = 14
-# Ghostty draws box glyphs (─├└) at the exact cell centre, which leaves JetBrains Mono's
-# ">" sitting low beside them (tmux tree "├─>"); nudge the text baseline up to meet the line.
-adjust-font-baseline    = 2
+# Ghostty draws box glyphs (─├└) at the exact cell centre; align tmux tree arrows ("├─→")
+# per font:
+# - OpenMono Nerd (14pt): cell height is 35px (odd) at 2x Retina, causing a 0.5px parity
+#   mismatch; +1px makes it 36px (even), +1 baseline aligns "→", -1 box thickness matches stroke.
+# - JetBrains Mono: remove `adjust-cell-height` & `adjust-box-thickness`, set `adjust-font-baseline = 2`.
+# - IoskeleyMonoTerm: use the commented block above and remove `adjust-font-baseline` & `adjust-box-thickness`.
+adjust-cell-height      = 1
+adjust-font-baseline    = 1
+adjust-box-thickness    = -1
 
 # set-theme adds the theme setting when it generates ~/.config/ghostty/config.
 
