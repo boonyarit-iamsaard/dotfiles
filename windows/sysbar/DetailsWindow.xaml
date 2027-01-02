@@ -9,12 +9,13 @@
         Background="Transparent"
         ResizeMode="CanResize"
         Width="480"
-        Height="455"
+        Height="516"
         MinWidth="430"
-        MinHeight="420"
+        MinHeight="476"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        SizeChanged="OnWindowSizeChanged">
+        SizeChanged="OnWindowSizeChanged"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
 
     <WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="44"
@@ -90,6 +91,50 @@
             </Setter>
         </Style>
 
+        <Style x:Key="SlimScrollBarThumbStyle" TargetType="Thumb">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="ThumbBorder"
+                                Background="#408A93A5"
+                                CornerRadius="3"
+                                Margin="0,2" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#708A93A5" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#908A93A5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="6" />
+            <Setter Property="MinWidth" Value="6" />
+            <Setter Property="Margin" Value="0,4,4,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SlimScrollBarThumbStyle}" />
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="ToggleSwitchStyle" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontSize" Value="12" />
@@ -102,7 +147,7 @@
                                 BorderBrush="Transparent"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="2,2,6,2">
+                                Padding="2">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border x:Name="Track"
                                         Width="32"
@@ -117,12 +162,16 @@
                                              HorizontalAlignment="Left"
                                              VerticalAlignment="Center" />
                                 </Border>
-                                <ContentPresenter Margin="8,0,0,0"
+                                <ContentPresenter x:Name="LabelPresenter"
+                                                  Margin="8,0,4,0"
                                                   VerticalAlignment="Center"
                                                   RecognizesAccessKey="True" />
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="HasContent" Value="False">
+                                <Setter TargetName="LabelPresenter" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Track" Property="Background" Value="#5B9BF8" />
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
@@ -188,7 +237,7 @@
             </Grid.RowDefinitions>
 
             <!-- Custom Title Bar -->
-            <Grid Grid.Row="0" Margin="16,0,10,0">
+            <Grid Grid.Row="0" Margin="16,0,12,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -220,7 +269,7 @@
                              Fill="#5E6678" />
                     <TextBlock x:Name="StatusText"
                                Text="Offline"
-                               FontSize="11.5"
+                               FontSize="11"
                                FontWeight="Medium"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -229,13 +278,29 @@
                     <TextBlock x:Name="UpdatedText"
                                Text="--:--:--"
                                FontSize="11"
-                               Margin="0,0,10,0"
+                               Margin="0,0,12,0"
                                VerticalAlignment="Center"
                                Typography.NumeralAlignment="Tabular" />
+                    <Button x:Name="SettingsButton"
+                            Style="{StaticResource CaptionButtonStyle}"
+                            ToolTip="Preferences (Ctrl+,)"
+                            AutomationProperties.Name="Preferences"
+                            Margin="0,0,4,0"
+                            Click="OnSettingsClick">
+                        <Path Data="M 6,1 L 7,1 L 7.3,2.3 A 3.8,3.8 0 0 1 8.4,2.8 L 9.5,2.1 L 10.2,2.8 L 9.5,3.9 A 3.8,3.8 0 0 1 10,5 L 11.3,5.3 L 11.3,6.3 L 10,6.6 A 3.8,3.8 0 0 1 9.5,7.7 L 10.2,8.8 L 9.5,9.5 L 8.4,8.8 A 3.8,3.8 0 0 1 7.3,9.3 L 7,10.6 L 6,10.6 L 5.7,9.3 A 3.8,3.8 0 0 1 4.6,8.8 L 3.5,9.5 L 2.8,8.8 L 3.5,7.7 A 3.8,3.8 0 0 1 3,6.6 L 1.7,6.3 L 1.7,5.3 L 3,5 A 3.8,3.8 0 0 1 3.5,3.9 L 2.8,2.8 L 3.5,2.1 L 4.6,2.8 A 3.8,3.8 0 0 1 5.7,2.3 Z M 6.5,4 A 1.8,1.8 0 1 0 6.5,7.6 A 1.8,1.8 0 1 0 6.5,4 Z"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.1"
+                              StrokeLineJoin="Round"
+                              Width="13"
+                              Height="12"
+                              Stretch="Uniform"
+                              SnapsToDevicePixels="True" />
+                    </Button>
                     <Button x:Name="MinimizeButton"
                             Style="{StaticResource CaptionButtonStyle}"
                             ToolTip="Minimize"
-                            Margin="0,0,2,0"
+                            AutomationProperties.Name="Minimize"
+                            Margin="0,0,4,0"
                             Click="OnMinimizeClick">
                         <Path Data="M 0,0 L 9,0"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -245,6 +310,7 @@
                     <Button x:Name="CloseButton"
                             Style="{StaticResource CloseButtonStyle}"
                             ToolTip="Hide to tray"
+                            AutomationProperties.Name="Hide to tray"
                             Click="OnCloseClick">
                         <Path Data="M 0,0 L 8,8 M 8,0 L 0,8"
                               Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -256,99 +322,135 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Actionable Offline Banner -->
-            <Border x:Name="OfflineBanner"
+            <!-- Standard Mode Elevation Banner -->
+            <Border x:Name="ElevationBanner"
                     Grid.Row="1"
                     Visibility="Collapsed"
                     CornerRadius="8"
                     BorderThickness="1"
-                    Margin="16,0,16,8"
-                    Padding="10,8">
-                <TextBlock x:Name="OfflineBannerText"
-                           Text="LibreHardwareMonitor isn't responding on port 8085. Run it as Administrator with Remote Web Server enabled."
-                           FontSize="11.5"
-                           TextWrapping="Wrap"
-                           LineHeight="16" />
+                    Margin="16,0,16,12"
+                    Padding="12,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="ElevationBannerText"
+                               Grid.Column="0"
+                               Text="Standard mode — CPU temp, power, and SSD temp need Administrator."
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               LineHeight="16"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                    <Button x:Name="RestartAsAdminButton"
+                            Grid.Column="1"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Content="Restart as Admin"
+                            FontSize="11"
+                            Padding="8,4"
+                            VerticalAlignment="Center"
+                            Margin="0,0,4,0"
+                            Click="OnRestartAsAdminClick" />
+                    <Button x:Name="DismissBannerButton"
+                            Grid.Column="2"
+                            Style="{StaticResource CaptionButtonStyle}"
+                            Width="24"
+                            Height="24"
+                            ToolTip="Dismiss"
+                            AutomationProperties.Name="Dismiss elevation banner"
+                            VerticalAlignment="Center"
+                            Click="OnDismissBannerClick">
+                        <Path Data="M 0,0 L 6,6 M 6,0 L 0,6"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              SnapsToDevicePixels="True" />
+                    </Button>
+                </Grid>
             </Border>
 
             <!-- 3-Tier Instrumentation Layout -->
-            <ScrollViewer Grid.Row="2"
+            <ScrollViewer x:Name="TelemetryScrollViewer"
+                          Grid.Row="2"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="16,2,16,12">
+                <StackPanel Margin="16,4,16,16">
 
                     <!-- Tier 1: Primary Processor Strip -->
                     <Border x:Name="CpuSurface"
                             CornerRadius="10"
                             BorderThickness="1"
                             Padding="16,14"
-                            Margin="0,0,0,10">
+                            Margin="0,0,0,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.1*" />
+                                <ColumnDefinition Width="1.05*" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="1.3*" />
+                                <ColumnDefinition Width="1.35*" />
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock x:Name="CpuHeader" Text="PROCESSOR" FontSize="10.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="CpuHeader" Text="PROCESSOR" FontSize="11" FontWeight="SemiBold" />
                                 <TextBlock x:Name="CpuLoadText"
                                            Text="--"
                                            FontSize="24"
                                            FontWeight="SemiBold"
-                                           Margin="0,2,0,8"
+                                           Margin="0,4,0,8"
                                            Typography.NumeralAlignment="Tabular" />
                                 <Border x:Name="CpuBarTrack" Height="4" CornerRadius="2" ClipToBounds="True">
                                     <Border x:Name="CpuBarFill" Height="4" Width="0" CornerRadius="2" HorizontalAlignment="Left" />
                                 </Border>
                             </StackPanel>
 
-                            <Border x:Name="CpuVDivider" Grid.Column="1" Width="1" Margin="0,2" />
+                            <Border x:Name="CpuVDivider" Grid.Column="1" Width="1" Margin="0,4" />
 
                             <Grid Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="0.85*" />
+                                    <ColumnDefinition Width="1.45*" />
+                                    <ColumnDefinition Width="0.85*" />
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0">
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock x:Name="CpuTempLabel" Text="Temp" FontSize="11" />
-                                    <TextBlock x:Name="CpuTempText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock x:Name="CpuTempText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="1">
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                     <TextBlock x:Name="CpuClockLabel" Text="Clock" FontSize="11" />
-                                    <TextBlock x:Name="CpuClockText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock x:Name="CpuClockText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
                                     <TextBlock x:Name="CpuPowerLabel" Text="Power" FontSize="11" />
-                                    <TextBlock x:Name="CpuPowerText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock x:Name="CpuPowerText" Text="--" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
                             </Grid>
                         </Grid>
                     </Border>
 
                     <!-- Tier 2: Memory & Graphics Pair -->
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
                         <!-- Memory -->
-                        <Border x:Name="MemorySurface" Grid.Column="0" CornerRadius="10" BorderThickness="1" Padding="14,12">
+                        <Border x:Name="MemorySurface" Grid.Column="0" CornerRadius="10" BorderThickness="1" Padding="16,12">
                             <StackPanel>
-                                <TextBlock x:Name="MemoryHeader" Text="MEMORY" FontSize="10.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="MemoryHeader" Text="MEMORY" FontSize="11" FontWeight="SemiBold" />
                                 <TextBlock x:Name="RamLoadText"
                                            Text="--"
-                                           FontSize="19"
+                                           FontSize="20"
                                            FontWeight="SemiBold"
-                                           Margin="0,2,0,6"
+                                           Margin="0,4,0,8"
                                            Typography.NumeralAlignment="Tabular" />
-                                <Border x:Name="RamBarTrack" Height="4" CornerRadius="2" Margin="0,0,0,10" ClipToBounds="True">
+                                <Border x:Name="RamBarTrack" Height="4" CornerRadius="2" Margin="0,0,0,12" ClipToBounds="True">
                                     <Border x:Name="RamBarFill" Height="4" Width="0" CornerRadius="2" HorizontalAlignment="Left" />
                                 </Border>
                                 <Grid Margin="0,0,0,4">
@@ -363,28 +465,32 @@
                         </Border>
 
                         <!-- Graphics -->
-                        <Border x:Name="GpuSurface" Grid.Column="2" CornerRadius="10" BorderThickness="1" Padding="14,12">
+                        <Border x:Name="GpuSurface" Grid.Column="2" CornerRadius="10" BorderThickness="1" Padding="16,12">
                             <StackPanel>
-                                <TextBlock x:Name="GpuHeader" Text="GRAPHICS" FontSize="10.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="GpuHeader" Text="GRAPHICS" FontSize="11" FontWeight="SemiBold" />
                                 <TextBlock x:Name="GpuLoadText"
                                            Text="--"
-                                           FontSize="19"
+                                           FontSize="20"
                                            FontWeight="SemiBold"
-                                           Margin="0,2,0,6"
+                                           Margin="0,4,0,8"
                                            Typography.NumeralAlignment="Tabular" />
-                                <Border x:Name="GpuBarTrack" Height="4" CornerRadius="2" Margin="0,0,0,10" ClipToBounds="True">
+                                <Border x:Name="GpuBarTrack" Height="4" CornerRadius="2" Margin="0,0,0,12" ClipToBounds="True">
                                     <Border x:Name="GpuBarFill" Height="4" Width="0" CornerRadius="2" HorizontalAlignment="Left" />
                                 </Border>
-                                <Grid>
+                                <Grid Margin="0,0,0,4">
                                     <TextBlock x:Name="GpuClockLabel" Text="Core Clock" FontSize="12" />
                                     <TextBlock x:Name="GpuClockText" Text="--" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock x:Name="GpuTempLabel" Text="Temp" FontSize="12" />
+                                    <TextBlock x:Name="GpuTempText" Text="--" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                             </StackPanel>
                         </Border>
                     </Grid>
 
                     <!-- Tier 3: Storage & Network Split Strip -->
-                    <Border x:Name="IoSurface" CornerRadius="10" BorderThickness="1" Padding="14,12">
+                    <Border x:Name="IoSurface" CornerRadius="10" BorderThickness="1" Padding="16,12">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -393,8 +499,8 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Storage -->
-                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                <TextBlock x:Name="StorageHeader" Text="STORAGE" FontSize="10.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock x:Name="StorageHeader" Text="STORAGE" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" />
                                 <Grid Margin="0,0,0,4">
                                     <TextBlock x:Name="DiskTempLabel" Text="SSD Temp" FontSize="12" />
                                     <TextBlock x:Name="DiskTempText" Text="--" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
@@ -409,11 +515,11 @@
                                 </Grid>
                             </StackPanel>
 
-                            <Border x:Name="IoVDivider" Grid.Column="1" Width="1" Margin="0,2" />
+                            <Border x:Name="IoVDivider" Grid.Column="1" Width="1" Margin="0,4" />
 
                             <!-- Network -->
-                            <StackPanel Grid.Column="2" Margin="14,0,0,0">
-                                <TextBlock x:Name="NetworkHeader" Text="NETWORK" FontSize="10.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <StackPanel Grid.Column="2" Margin="16,0,0,0">
+                                <TextBlock x:Name="NetworkHeader" Text="NETWORK" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,8" />
                                 <Grid Margin="0,0,0,4">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path x:Name="NetDownArrow"
@@ -450,11 +556,139 @@
                 </StackPanel>
             </ScrollViewer>
 
+            <!-- Preferences View -->
+            <ScrollViewer x:Name="SettingsScrollViewer"
+                          Grid.Row="2"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="16,4,16,16">
+                    <Border x:Name="SettingsSurface"
+                            CornerRadius="10"
+                            BorderThickness="1"
+                            Padding="16,14">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock x:Name="SettingsHeader"
+                                           Text="PREFERENCES"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+                                <Button x:Name="SettingsDoneButton"
+                                        Style="{StaticResource ActionButtonStyle}"
+                                        Content="Done"
+                                        Padding="12,4"
+                                        HorizontalAlignment="Right"
+                                        Click="OnSettingsDoneClick" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="PrefOverlayTitle" Text="Taskbar overlay" FontSize="12" FontWeight="Medium" />
+                                    <TextBlock x:Name="PrefOverlaySubtitle" Text="Show live metrics strip beside the system tray" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefOverlayCheckBox"
+                                          Grid.Column="1"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          AutomationProperties.Name="Taskbar overlay"
+                                          VerticalAlignment="Center"
+                                          Checked="OnOverlayCheckChanged"
+                                          Unchecked="OnOverlayCheckChanged" />
+                            </Grid>
+
+                            <Border x:Name="SettingsDivider1" Height="1" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="PrefStartMinimizedTitle" Text="Start minimized" FontSize="12" FontWeight="Medium" />
+                                    <TextBlock x:Name="PrefStartMinimizedSubtitle" Text="Launch hidden in the tray instead of opening the monitor window" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefStartMinimizedCheckBox"
+                                          Grid.Column="1"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          AutomationProperties.Name="Start minimized"
+                                          VerticalAlignment="Center"
+                                          Checked="OnStartMinimizedCheckChanged"
+                                          Unchecked="OnStartMinimizedCheckChanged" />
+                            </Grid>
+
+                            <Border x:Name="SettingsDivider2" Height="1" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="PrefMinimizeToTrayTitle" Text="Minimize to tray" FontSize="12" FontWeight="Medium" />
+                                    <TextBlock x:Name="PrefMinimizeToTraySubtitle" Text="Hide this window to the tray when minimized" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefMinimizeToTrayCheckBox"
+                                          Grid.Column="1"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          AutomationProperties.Name="Minimize to tray"
+                                          VerticalAlignment="Center"
+                                          Checked="OnMinimizeToTrayCheckChanged"
+                                          Unchecked="OnMinimizeToTrayCheckChanged" />
+                            </Grid>
+
+                            <Border x:Name="SettingsDivider3" Height="1" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="PrefMinimizeOnCloseTitle" Text="Minimize on close" FontSize="12" FontWeight="Medium" />
+                                    <TextBlock x:Name="PrefMinimizeOnCloseSubtitle" Text="Keep running in the tray when you close this window" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefMinimizeOnCloseCheckBox"
+                                          Grid.Column="1"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          AutomationProperties.Name="Minimize on close"
+                                          VerticalAlignment="Center"
+                                          Checked="OnMinimizeOnCloseCheckChanged"
+                                          Unchecked="OnMinimizeOnCloseCheckChanged" />
+                            </Grid>
+
+                            <Border x:Name="SettingsDivider4" Height="1" Margin="0,0,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock x:Name="PrefRunOnStartupTitle" Text="Run on Windows startup" FontSize="12" FontWeight="Medium" />
+                                    <TextBlock x:Name="PrefRunOnStartupSubtitle" Text="Start SysBar automatically when you sign in" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox x:Name="PrefRunOnStartupCheckBox"
+                                          Grid.Column="1"
+                                          Style="{StaticResource ToggleSwitchStyle}"
+                                          AutomationProperties.Name="Run on Windows startup"
+                                          VerticalAlignment="Center"
+                                          Checked="OnRunOnStartupCheckChanged"
+                                          Unchecked="OnRunOnStartupCheckChanged" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- Footer -->
             <Border x:Name="FooterBorder"
                     Grid.Row="3"
                     BorderThickness="0,1,0,0"
-                    Padding="14,10,16,12">
+                    Padding="16,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -469,6 +703,13 @@
                               VerticalAlignment="Center"
                               Checked="OnOverlayCheckChanged"
                               Unchecked="OnOverlayCheckChanged" />
+
+                    <TextBlock x:Name="FooterVersionText"
+                               Grid.Column="0"
+                               Text="SysBar 1.0"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Visibility="Collapsed" />
 
                     <Button x:Name="TaskManagerButton"
                             Grid.Column="1"

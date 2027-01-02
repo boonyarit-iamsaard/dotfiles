@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace SysBar;
@@ -13,7 +15,7 @@ public partial class DetailsWindow : Window
     private static readonly SolidColorBrush DarkBorder = Freeze(0x26, 0x2B, 0x36);
     private static readonly SolidColorBrush DarkPrimary = Freeze(0xF0, 0xF2, 0xF5);
     private static readonly SolidColorBrush DarkSecondary = Freeze(0x8A, 0x93, 0xA5);
-    private static readonly SolidColorBrush DarkMuted = Freeze(0x5E, 0x66, 0x78);
+    private static readonly SolidColorBrush DarkMuted = Freeze(0x84, 0x8D, 0x9F);
     private static readonly SolidColorBrush DarkNormal = Freeze(0x5B, 0x9B, 0xF8);
     private static readonly SolidColorBrush DarkWarning = Freeze(0xE5, 0xA9, 0x3C);
     private static readonly SolidColorBrush DarkCritical = Freeze(0xE5, 0x53, 0x4B);
@@ -28,7 +30,7 @@ public partial class DetailsWindow : Window
     private static readonly SolidColorBrush LightBorder = Freeze(0xE2, 0xE5, 0xEC);
     private static readonly SolidColorBrush LightPrimary = Freeze(0x11, 0x14, 0x1B);
     private static readonly SolidColorBrush LightSecondary = Freeze(0x5A, 0x62, 0x72);
-    private static readonly SolidColorBrush LightMuted = Freeze(0x85, 0x8E, 0x9E);
+    private static readonly SolidColorBrush LightMuted = Freeze(0x59, 0x62, 0x73);
     private static readonly SolidColorBrush LightNormal = Freeze(0x25, 0x63, 0xEB);
     private static readonly SolidColorBrush LightWarning = Freeze(0xD9, 0x77, 0x06);
     private static readonly SolidColorBrush LightCritical = Freeze(0xDC, 0x26, 0x26);
@@ -41,6 +43,9 @@ public partial class DetailsWindow : Window
 
     private TelemetrySnapshot? _lastSnapshot;
     private bool _lastLightTheme;
+    private bool _isSyncingSettings;
+    private bool _showingSettings;
+    private bool _elevationBannerDismissed;
 
     public bool AllowClose { get; set; }
 
@@ -49,6 +54,38 @@ public partial class DetailsWindow : Window
         InitializeComponent();
         _lastLightTheme = NativeMethods.IsTaskbarLightTheme();
         ApplyTheme(_lastLightTheme);
+        Activated += (_, _) => SyncSettings();
+        SyncSettings();
+    }
+
+    public void SyncSettings()
+    {
+        if (System.Windows.Application.Current is not App app)
+        {
+            return;
+        }
+
+        _isSyncingSettings = true;
+        try
+        {
+            OverlayCheckBox.IsChecked = app.Settings.OverlayEnabled;
+            PrefOverlayCheckBox.IsChecked = app.Settings.OverlayEnabled;
+            PrefStartMinimizedCheckBox.IsChecked = app.Settings.StartMinimized;
+            PrefMinimizeToTrayCheckBox.IsChecked = app.Settings.MinimizeToTray;
+            PrefMinimizeOnCloseCheckBox.IsChecked = app.Settings.MinimizeOnClose;
+            PrefRunOnStartupCheckBox.IsChecked = App.RunOnWindowsStartup;
+
+            string minimizeLabel = app.Settings.MinimizeToTray ? "Minimize to tray" : "Minimize";
+            string closeLabel = app.Settings.MinimizeOnClose ? "Hide to tray" : "Close";
+            MinimizeButton.ToolTip = minimizeLabel;
+            CloseButton.ToolTip = closeLabel;
+            AutomationProperties.SetName(MinimizeButton, minimizeLabel);
+            AutomationProperties.SetName(CloseButton, closeLabel);
+        }
+        finally
+        {
+            _isSyncingSettings = false;
+        }
     }
 
     internal void UpdateSnapshot(TelemetrySnapshot snapshot, bool isLightTheme)
@@ -61,13 +98,15 @@ public partial class DetailsWindow : Window
         {
             StatusDot.Fill = OnlineDotBrush;
             StatusText.Text = "Live";
-            OfflineBanner.Visibility = Visibility.Collapsed;
+            ElevationBanner.Visibility = snapshot.NeedsElevation && !_elevationBannerDismissed
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
         else
         {
             StatusDot.Fill = OfflineDotBrush;
             StatusText.Text = "Offline";
-            OfflineBanner.Visibility = Visibility.Visible;
+            ElevationBanner.Visibility = Visibility.Collapsed;
         }
 
         UpdatedText.Text = snapshot.UpdatedAt;
@@ -85,6 +124,7 @@ public partial class DetailsWindow : Window
 
         GpuLoadText.Text = snapshot.GpuLoad;
         GpuClockText.Text = snapshot.GpuClock;
+        GpuTempText.Text = snapshot.GpuTemp;
         UpdateBar(GpuBarTrack, GpuBarFill, snapshot.GpuLoadPct, isLightTheme);
 
         DiskTempText.Text = snapshot.DiskTemp;
@@ -162,9 +202,13 @@ public partial class DetailsWindow : Window
         CpuVDivider.Background = border;
         IoVDivider.Background = border;
 
-        OfflineBanner.Background = isLightTheme ? LightBannerBg : DarkBannerBg;
-        OfflineBanner.BorderBrush = isLightTheme ? LightBannerBorder : DarkBannerBorder;
-        OfflineBannerText.Foreground = isLightTheme ? LightBannerText : DarkBannerText;
+        ElevationBanner.Background = isLightTheme ? LightBannerBg : DarkBannerBg;
+        ElevationBanner.BorderBrush = isLightTheme ? LightBannerBorder : DarkBannerBorder;
+        ElevationBannerText.Foreground = isLightTheme ? LightBannerText : DarkBannerText;
+        RestartAsAdminButton.Foreground = primary;
+        RestartAsAdminButton.Background = surface;
+        RestartAsAdminButton.BorderBrush = isLightTheme ? LightBannerBorder : DarkBannerBorder;
+        DismissBannerButton.Foreground = isLightTheme ? LightBannerText : DarkBannerText;
 
         CpuSurface.Background = surface;
         CpuSurface.BorderBrush = border;
@@ -180,6 +224,7 @@ public partial class DetailsWindow : Window
         GpuBarTrack.Background = elevated;
 
         TitleText.Foreground = primary;
+        SettingsButton.Foreground = _showingSettings ? primary : secondary;
         MinimizeButton.Foreground = secondary;
         CloseButton.Foreground = secondary;
         StatusText.Foreground = secondary;
@@ -201,6 +246,7 @@ public partial class DetailsWindow : Window
         RamUsedLabel.Foreground = secondary;
         RamAvailableLabel.Foreground = secondary;
         GpuClockLabel.Foreground = secondary;
+        GpuTempLabel.Foreground = secondary;
         DiskTempLabel.Foreground = secondary;
         DiskReadLabel.Foreground = secondary;
         DiskWriteLabel.Foreground = secondary;
@@ -216,6 +262,7 @@ public partial class DetailsWindow : Window
         RamUsedText.Foreground = primary;
         RamAvailableText.Foreground = primary;
         GpuClockText.Foreground = primary;
+        GpuTempText.Foreground = primary;
         DiskTempText.Foreground = primary;
         DiskReadText.Foreground = primary;
         DiskWriteText.Foreground = primary;
@@ -223,13 +270,107 @@ public partial class DetailsWindow : Window
         NetUpText.Foreground = primary;
 
         OverlayCheckBox.Foreground = secondary;
+        FooterVersionText.Foreground = muted;
         TaskManagerButton.Foreground = primary;
         TaskManagerButton.Background = surface;
         TaskManagerButton.BorderBrush = border;
+
+        SettingsSurface.Background = surface;
+        SettingsSurface.BorderBrush = border;
+        SettingsHeader.Foreground = muted;
+        SettingsDoneButton.Foreground = primary;
+        SettingsDoneButton.Background = elevated;
+        SettingsDoneButton.BorderBrush = border;
+
+        SettingsDivider1.Background = border;
+        SettingsDivider2.Background = border;
+        SettingsDivider3.Background = border;
+        SettingsDivider4.Background = border;
+
+        PrefOverlayTitle.Foreground = primary;
+        PrefOverlaySubtitle.Foreground = secondary;
+        PrefStartMinimizedTitle.Foreground = primary;
+        PrefStartMinimizedSubtitle.Foreground = secondary;
+        PrefMinimizeToTrayTitle.Foreground = primary;
+        PrefMinimizeToTraySubtitle.Foreground = secondary;
+        PrefMinimizeOnCloseTitle.Foreground = primary;
+        PrefMinimizeOnCloseSubtitle.Foreground = secondary;
+        PrefRunOnStartupTitle.Foreground = primary;
+        PrefRunOnStartupSubtitle.Foreground = secondary;
+
+        PrefOverlayCheckBox.Foreground = secondary;
+        PrefStartMinimizedCheckBox.Foreground = secondary;
+        PrefMinimizeToTrayCheckBox.Foreground = secondary;
+        PrefMinimizeOnCloseCheckBox.Foreground = secondary;
+        PrefRunOnStartupCheckBox.Foreground = secondary;
+    }
+
+    private void SetSettingsVisible(bool showSettings)
+    {
+        _showingSettings = showSettings;
+        TelemetryScrollViewer.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
+        SettingsScrollViewer.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+        OverlayCheckBox.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
+        FooterVersionText.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
+        ApplyTheme(_lastLightTheme);
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _showingSettings)
+        {
+            SetSettingsVisible(false);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (!_showingSettings)
+            {
+                SyncSettings();
+            }
+
+            SetSettingsVisible(!_showingSettings);
+            e.Handled = true;
+        }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (!_showingSettings)
+        {
+            SyncSettings();
+        }
+
+        SetSettingsVisible(!_showingSettings);
+    }
+
+    private void OnSettingsDoneClick(object sender, RoutedEventArgs e)
+    {
+        SetSettingsVisible(false);
+    }
+
+    private void OnRestartAsAdminClick(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.Application.Current is App app)
+        {
+            app.RestartAsAdministrator();
+        }
+    }
+
+    private void OnDismissBannerClick(object sender, RoutedEventArgs e)
+    {
+        _elevationBannerDismissed = true;
+        ElevationBanner.Visibility = Visibility.Collapsed;
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e)
     {
+        if (System.Windows.Application.Current is App app && app.Settings.MinimizeToTray)
+        {
+            Hide();
+            return;
+        }
+
         WindowState = WindowState.Minimized;
     }
 
@@ -240,10 +381,53 @@ public partial class DetailsWindow : Window
 
     private void OnOverlayCheckChanged(object sender, RoutedEventArgs e)
     {
-        if (System.Windows.Application.Current is App app)
+        if (_isSyncingSettings || System.Windows.Application.Current is not App app)
         {
-            app.SetOverlayEnabled(OverlayCheckBox.IsChecked == true);
+            return;
         }
+
+        bool isChecked = sender is System.Windows.Controls.CheckBox cb && cb.IsChecked == true;
+        app.SetOverlayEnabled(isChecked);
+    }
+
+    private void OnStartMinimizedCheckChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingSettings || System.Windows.Application.Current is not App app)
+        {
+            return;
+        }
+
+        app.SetStartMinimized(PrefStartMinimizedCheckBox.IsChecked == true);
+    }
+
+    private void OnMinimizeToTrayCheckChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingSettings || System.Windows.Application.Current is not App app)
+        {
+            return;
+        }
+
+        app.SetMinimizeToTray(PrefMinimizeToTrayCheckBox.IsChecked == true);
+    }
+
+    private void OnMinimizeOnCloseCheckChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingSettings || System.Windows.Application.Current is not App app)
+        {
+            return;
+        }
+
+        app.SetMinimizeOnClose(PrefMinimizeOnCloseCheckBox.IsChecked == true);
+    }
+
+    private void OnRunOnStartupCheckChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingSettings || System.Windows.Application.Current is not App app)
+        {
+            return;
+        }
+
+        app.SetRunOnWindowsStartup(PrefRunOnStartupCheckBox.IsChecked == true);
     }
 
     private void OnTaskManagerClick(object sender, RoutedEventArgs e)
@@ -251,12 +435,31 @@ public partial class DetailsWindow : Window
         SysBar.MainWindow.OpenTaskManager();
     }
 
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized &&
+            System.Windows.Application.Current is App app &&
+            app.Settings.MinimizeToTray)
+        {
+            Hide();
+            WindowState = WindowState.Normal;
+        }
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
         if (!AllowClose)
         {
-            e.Cancel = true;
-            Hide();
+            if (System.Windows.Application.Current is App app && app.Settings.MinimizeOnClose)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+
+            AllowClose = true;
+            System.Windows.Application.Current.Shutdown();
             return;
         }
 

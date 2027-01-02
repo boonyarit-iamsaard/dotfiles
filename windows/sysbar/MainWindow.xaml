@@ -28,12 +28,12 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="CpuLoadText" Grid.Row="0" Grid.Column="0" Text="CPU --" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular" />
+            <TextBlock x:Name="CpuLoadText" Grid.Row="0" Grid.Column="0" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"><Run x:Name="CpuPrefixRun" Text="CPU " /><Run x:Name="CpuLoadRun" Text="--" /></TextBlock>
             <TextBlock x:Name="CpuTempText" Grid.Row="0" Grid.Column="1" Text="--" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular" />
             <TextBlock x:Name="CpuPowerText" Grid.Row="0" Grid.Column="2" Text="--" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular" />
-            <TextBlock x:Name="RamLoadText" Grid.Row="0" Grid.Column="3" Text="RAM --" Typography.NumeralAlignment="Tabular" />
+            <TextBlock x:Name="RamLoadText" Grid.Row="0" Grid.Column="3" Typography.NumeralAlignment="Tabular"><Run x:Name="RamPrefixRun" Text="RAM " /><Run x:Name="RamLoadRun" Text="--" /></TextBlock>
 
-            <TextBlock x:Name="GpuLoadText" Grid.Row="1" Grid.Column="0" Text="GPU --" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular" />
+            <TextBlock x:Name="GpuLoadText" Grid.Row="1" Grid.Column="0" Margin="0,0,8,0" Typography.NumeralAlignment="Tabular"><Run x:Name="GpuPrefixRun" Text="GPU " /><Run x:Name="GpuLoadRun" Text="--" /></TextBlock>
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
                 <Path x:Name="NetDownArrow"
                       Data="M 3.5,0 L 3.5,7 M 1,4.5 L 3.5,7 L 6,4.5"

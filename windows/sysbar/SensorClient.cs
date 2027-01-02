@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.IO;
-using System.Net.Http;
-using System.Text.Json;
+using System.Security.Principal;
+using System.Threading;
+using LibreHardwareMonitor.Hardware;
 
 namespace SysBar;
 
@@ -15,6 +15,7 @@ internal sealed record TelemetrySnapshot(
     string RamAvailable,
     string GpuLoad,
     string GpuClock,
+    string GpuTemp,
     string DiskTemp,
     string DiskRead,
     string DiskWrite,
@@ -22,214 +23,345 @@ internal sealed record TelemetrySnapshot(
     string NetUp,
     string UpdatedAt,
     bool IsOnline,
+    bool IsElevated,
+    bool NeedsElevation,
     double? CpuLoadPct,
     double? RamLoadPct,
     double? GpuLoadPct)
 {
     public static readonly TelemetrySnapshot Offline = new(
-        "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--:--:--", false, null, null, null);
+        "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--", "--:--:--",
+        false, SensorClient.IsAdministrator(), false, null, null, null);
 }
 
-internal sealed class SensorClient
+internal sealed class SensorClient : IDisposable
 {
-    private const string Endpoint = "http://127.0.0.1:8085/data.json";
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMilliseconds(1500) };
+    private static readonly UpdateVisitor Visitor = new();
+    private readonly Lock _lock = new();
+    private readonly bool _isElevated = IsAdministrator();
+    private Computer? _computer;
+    private bool _disposed;
 
-    public async Task<TelemetrySnapshot> FetchAsync()
+    public static bool IsAdministrator()
     {
         try
         {
-            using Stream stream = await _http.GetStreamAsync(Endpoint).ConfigureAwait(false);
-            using JsonDocument doc = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
-
-            double? cpuLoad = null;
-            double? cpuTempPkg = null;
-            double? cpuTempAvg = null;
-            double? cpuTempMax = null;
-            double? cpuPower = null;
-            double? cpuClockMax = null;
-            double? ramLoad = null;
-            double? ramUsed = null;
-            double? ramAvailable = null;
-            double? gpuLoad = null;
-            double? gpuClock = null;
-            double? diskTemp = null;
-            double diskReadKbps = 0;
-            double diskWriteKbps = 0;
-            double netDownKbps = 0;
-            double netUpKbps = 0;
-
-            void Walk(JsonElement node, string? parentHardware, bool inTotalMemory, bool isVirtualNet)
-            {
-                string text = node.TryGetProperty("Text", out JsonElement textProp) ? textProp.GetString() ?? "" : "";
-                string type = node.TryGetProperty("Type", out JsonElement typeProp) ? typeProp.GetString() ?? "" : "";
-                string value = node.TryGetProperty("Value", out JsonElement valueProp) ? valueProp.GetString() ?? "" : "";
-
-                bool nextInTotalMemory = inTotalMemory || string.Equals(text, "Total Memory", StringComparison.OrdinalIgnoreCase);
-                bool inVirtualMemory = string.Equals(parentHardware, "Virtual Memory", StringComparison.OrdinalIgnoreCase);
-                bool nextVirtualNet = isVirtualNet || text.Contains("vEthernet", StringComparison.OrdinalIgnoreCase);
-
-                if (!string.IsNullOrEmpty(type) && !string.IsNullOrEmpty(value))
-                {
-                    if (type == "Load" && text == "CPU Total" && TryParseLeadingDouble(value, out double vCpuLoad))
-                    {
-                        cpuLoad = vCpuLoad;
-                    }
-                    else if (type == "Temperature")
-                    {
-                        if (text == "CPU Package" && TryParseLeadingDouble(value, out double vPkg))
-                        {
-                            cpuTempPkg = vPkg;
-                        }
-                        else if (text == "Core Average" && TryParseLeadingDouble(value, out double vAvg))
-                        {
-                            cpuTempAvg = vAvg;
-                        }
-                        else if (text == "Core Max" && TryParseLeadingDouble(value, out double vMax))
-                        {
-                            cpuTempMax = vMax;
-                        }
-                        else if (text == "Composite Temperature" && TryParseLeadingDouble(value, out double vDiskTemp))
-                        {
-                            diskTemp = vDiskTemp;
-                        }
-                    }
-                    else if (type == "Power" && text == "CPU Package" && TryParseLeadingDouble(value, out double vPower))
-                    {
-                        cpuPower = vPower;
-                    }
-                    else if (type == "Clock" && text != "Bus Speed" && text != "GPU Core" && TryParseLeadingDouble(value, out double vCpuClock))
-                    {
-                        cpuClockMax = cpuClockMax.HasValue ? Math.Max(cpuClockMax.Value, vCpuClock) : vCpuClock;
-                    }
-                    else if (type == "Clock" && text == "GPU Core" && TryParseLeadingDouble(value, out double vGpuClock))
-                    {
-                        gpuClock = gpuClock.HasValue ? Math.Max(gpuClock.Value, vGpuClock) : vGpuClock;
-                    }
-                    else if (nextInTotalMemory && !inVirtualMemory && type == "Load" && text == "Memory" && TryParseLeadingDouble(value, out double vRamLoad))
-                    {
-                        ramLoad = vRamLoad;
-                    }
-                    else if (nextInTotalMemory && !inVirtualMemory && type == "Data" && text == "Memory Used" && TryParseLeadingDouble(value, out double vRamUsed))
-                    {
-                        ramUsed = vRamUsed;
-                    }
-                    else if (nextInTotalMemory && !inVirtualMemory && type == "Data" && text == "Memory Available" && TryParseLeadingDouble(value, out double vRamAvail))
-                    {
-                        ramAvailable = vRamAvail;
-                    }
-                    else if (type == "Load" && (text == "GPU Core" || text == "D3D 3D") && TryParseLeadingDouble(value, out double vGpuLoad))
-                    {
-                        gpuLoad = gpuLoad.HasValue ? Math.Max(gpuLoad.Value, vGpuLoad) : vGpuLoad;
-                    }
-                    else if (type == "Throughput" && text == "Read Rate" && TryParseThroughputKbps(value, out double vDiskRead))
-                    {
-                        diskReadKbps += vDiskRead;
-                    }
-                    else if (type == "Throughput" && text == "Write Rate" && TryParseThroughputKbps(value, out double vDiskWrite))
-                    {
-                        diskWriteKbps += vDiskWrite;
-                    }
-                    else if (!nextVirtualNet && type == "Throughput")
-                    {
-                        if (text == "Download Speed" && TryParseThroughputKbps(value, out double vDown))
-                        {
-                            netDownKbps += vDown;
-                        }
-                        else if (text == "Upload Speed" && TryParseThroughputKbps(value, out double vUp))
-                        {
-                            netUpKbps += vUp;
-                        }
-                    }
-                }
-
-                if (node.TryGetProperty("Children", out JsonElement children) && children.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (JsonElement child in children.EnumerateArray())
-                    {
-                        Walk(child, text, nextInTotalMemory, nextVirtualNet);
-                    }
-                }
-            }
-
-            Walk(doc.RootElement, null, false, false);
-
-            double? cpuTemp = cpuTempPkg ?? cpuTempAvg ?? cpuTempMax;
-
-            return new TelemetrySnapshot(
-                CpuLoad: cpuLoad.HasValue ? $"{cpuLoad.Value:0}%" : "--",
-                CpuTemp: cpuTemp.HasValue ? $"{cpuTemp.Value:0}°" : "--",
-                CpuPower: cpuPower.HasValue ? $"{cpuPower.Value:0}W" : "--",
-                CpuClock: cpuClockMax.HasValue ? $"{cpuClockMax.Value:0} MHz" : "--",
-                RamLoad: ramLoad.HasValue ? $"{ramLoad.Value:0}%" : "--",
-                RamUsed: ramUsed.HasValue ? $"{ramUsed.Value:0.0}G" : "--",
-                RamAvailable: ramAvailable.HasValue ? $"{ramAvailable.Value:0.0} GB" : "--",
-                GpuLoad: gpuLoad.HasValue ? $"{gpuLoad.Value:0}%" : "--",
-                GpuClock: gpuClock.HasValue ? $"{gpuClock.Value:0} MHz" : "--",
-                DiskTemp: diskTemp.HasValue ? $"{diskTemp.Value:0}°C" : "--",
-                DiskRead: $"{FormatRate(diskReadKbps)}/s",
-                DiskWrite: $"{FormatRate(diskWriteKbps)}/s",
-                NetDown: FormatRate(netDownKbps),
-                NetUp: FormatRate(netUpKbps),
-                UpdatedAt: DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-                IsOnline: true,
-                CpuLoadPct: cpuLoad,
-                RamLoadPct: ramLoad,
-                GpuLoadPct: gpuLoad);
+            using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+            var principal = new WindowsPrincipal(identity);
+            return principal.IsInRole(WindowsBuiltInRole.Administrator);
         }
         catch
         {
-            return TelemetrySnapshot.Offline;
-        }
-    }
-
-    private static bool TryParseLeadingDouble(string raw, out double result)
-    {
-        ReadOnlySpan<char> span = raw.AsSpan().Trim();
-        int end = 0;
-        while (end < span.Length && (char.IsDigit(span[end]) || span[end] == '.' || span[end] == '-'))
-        {
-            end++;
-        }
-
-        return double.TryParse(span[..end], NumberStyles.Float, CultureInfo.InvariantCulture, out result);
-    }
-
-    private static bool TryParseThroughputKbps(string raw, out double kbps)
-    {
-        if (!TryParseLeadingDouble(raw, out double value))
-        {
-            kbps = 0;
             return false;
         }
-
-        if (raw.Contains("MB/s", StringComparison.OrdinalIgnoreCase))
-        {
-            kbps = value * 1024.0;
-        }
-        else if (raw.Contains("GB/s", StringComparison.OrdinalIgnoreCase))
-        {
-            kbps = value * 1024.0 * 1024.0;
-        }
-        else if (raw.Contains("B/s", StringComparison.OrdinalIgnoreCase) && !raw.Contains("KB/s", StringComparison.OrdinalIgnoreCase))
-        {
-            kbps = value / 1024.0;
-        }
-        else
-        {
-            kbps = value;
-        }
-
-        return true;
     }
 
-    private static string FormatRate(double kbps)
+    public Task<TelemetrySnapshot> FetchAsync()
     {
-        if (kbps >= 1024.0)
+        return Task.Run(Fetch);
+    }
+
+    private TelemetrySnapshot Fetch()
+    {
+        lock (_lock)
         {
-            return $"{kbps / 1024.0:0.0}M";
+            if (_disposed)
+            {
+                return TelemetrySnapshot.Offline;
+            }
+
+            try
+            {
+                Computer computer = EnsureComputerOpen();
+                computer.Accept(Visitor);
+
+                var accumulator = new TelemetryAccumulator();
+                foreach (IHardware hardware in computer.Hardware)
+                {
+                    accumulator.ReadHardwareTree(hardware);
+                }
+
+                return accumulator.ToSnapshot(_isElevated);
+            }
+            catch
+            {
+                return TelemetrySnapshot.Offline;
+            }
+        }
+    }
+
+    private Computer EnsureComputerOpen()
+    {
+        if (_computer is not null)
+        {
+            return _computer;
         }
 
-        return $"{kbps:0}K";
+        var computer = new Computer
+        {
+            IsCpuEnabled = true,
+            IsGpuEnabled = true,
+            IsMemoryEnabled = true,
+            IsStorageEnabled = true,
+            IsNetworkEnabled = true,
+            IsMotherboardEnabled = false,
+            IsControllerEnabled = false,
+            IsBatteryEnabled = false,
+            IsPsuEnabled = false
+        };
+        computer.Open();
+        _computer = computer;
+        return computer;
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            try
+            {
+                _computer?.Close();
+            }
+            catch
+            {
+                // Ignore cleanup errors.
+            }
+
+            _computer = null;
+        }
+    }
+
+    private sealed class TelemetryAccumulator
+    {
+        private double? _cpuLoad;
+        private double? _cpuTempPkg;
+        private double? _cpuTempAvg;
+        private double? _cpuTempMax;
+        private double? _cpuPower;
+        private double? _cpuClockMax;
+        private double? _ramLoad;
+        private double? _ramUsed;
+        private double? _ramAvailable;
+        private double? _gpuLoad;
+        private double? _gpuClock;
+        private double? _gpuTemp;
+        private double? _diskTemp;
+        private double _diskReadKbps;
+        private double _diskWriteKbps;
+        private double _netDownKbps;
+        private double _netUpKbps;
+
+        public void ReadHardwareTree(IHardware hardware)
+        {
+            ReadHardware(hardware);
+            foreach (IHardware sub in hardware.SubHardware)
+            {
+                ReadHardware(sub);
+            }
+        }
+
+        private void ReadHardware(IHardware hardware)
+        {
+            switch (hardware.HardwareType)
+            {
+                case HardwareType.Cpu:
+                    ForEachValidSensor(hardware, ReadCpuSensor);
+                    break;
+                case HardwareType.Memory:
+                    if (!string.Equals(hardware.Name, "Virtual Memory", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ForEachValidSensor(hardware, ReadMemorySensor);
+                    }
+                    break;
+                case HardwareType.GpuNvidia:
+                case HardwareType.GpuAmd:
+                case HardwareType.GpuIntel:
+                    ForEachValidSensor(hardware, ReadGpuSensor);
+                    break;
+                case HardwareType.Storage:
+                    ForEachValidSensor(hardware, ReadStorageSensor);
+                    break;
+                case HardwareType.Network:
+                    if (!hardware.Name.Contains("vEthernet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ForEachValidSensor(hardware, ReadNetworkSensor);
+                    }
+                    break;
+            }
+        }
+
+        private static void ForEachValidSensor(IHardware hardware, Action<ISensor, double> handler)
+        {
+            foreach (ISensor sensor in hardware.Sensors)
+            {
+                if (sensor.Value is float raw && !float.IsNaN(raw))
+                {
+                    handler(sensor, raw);
+                }
+            }
+        }
+
+        private void ReadCpuSensor(ISensor sensor, double value)
+        {
+            switch (sensor.SensorType)
+            {
+                case SensorType.Load when sensor.Name == "CPU Total":
+                    _cpuLoad = value;
+                    break;
+                case SensorType.Temperature when sensor.Name == "CPU Package":
+                    _cpuTempPkg = value;
+                    break;
+                case SensorType.Temperature when sensor.Name == "Core Average":
+                    _cpuTempAvg = value;
+                    break;
+                case SensorType.Temperature when sensor.Name == "Core Max":
+                    _cpuTempMax = value;
+                    break;
+                case SensorType.Power when sensor.Name == "CPU Package":
+                    _cpuPower = value;
+                    break;
+                case SensorType.Clock when sensor.Name != "Bus Speed":
+                    _cpuClockMax = Max(_cpuClockMax, value);
+                    break;
+            }
+        }
+
+        private void ReadMemorySensor(ISensor sensor, double value)
+        {
+            if (sensor.SensorType == SensorType.Load && sensor.Name == "Memory")
+            {
+                _ramLoad = value;
+            }
+            else if (sensor.SensorType == SensorType.Data && sensor.Name == "Memory Used")
+            {
+                _ramUsed = value;
+            }
+            else if (sensor.SensorType == SensorType.Data && sensor.Name == "Memory Available")
+            {
+                _ramAvailable = value;
+            }
+        }
+
+        private void ReadGpuSensor(ISensor sensor, double value)
+        {
+            if (sensor.SensorType == SensorType.Load &&
+                (sensor.Name == "GPU Core" || sensor.Name == "D3D 3D"))
+            {
+                _gpuLoad = Max(_gpuLoad, value);
+            }
+            else if (sensor.SensorType == SensorType.Clock && sensor.Name == "GPU Core")
+            {
+                _gpuClock = Max(_gpuClock, value);
+            }
+            else if (sensor.SensorType == SensorType.Temperature &&
+                     (sensor.Name == "GPU Core" ||
+                      (sensor.Name.Contains("Temperature", StringComparison.OrdinalIgnoreCase) && !_gpuTemp.HasValue)))
+            {
+                _gpuTemp = value;
+            }
+        }
+
+        private void ReadStorageSensor(ISensor sensor, double value)
+        {
+            if (sensor.SensorType == SensorType.Temperature &&
+                (sensor.Name == "Composite Temperature" || (sensor.Name == "Temperature" && !_diskTemp.HasValue)))
+            {
+                _diskTemp = value;
+            }
+            else if (sensor.SensorType == SensorType.Throughput && sensor.Name == "Read Rate")
+            {
+                _diskReadKbps += value / 1024.0;
+            }
+            else if (sensor.SensorType == SensorType.Throughput && sensor.Name == "Write Rate")
+            {
+                _diskWriteKbps += value / 1024.0;
+            }
+        }
+
+        private void ReadNetworkSensor(ISensor sensor, double value)
+        {
+            if (sensor.SensorType != SensorType.Throughput)
+            {
+                return;
+            }
+
+            if (sensor.Name == "Download Speed")
+            {
+                _netDownKbps += value / 1024.0;
+            }
+            else if (sensor.Name == "Upload Speed")
+            {
+                _netUpKbps += value / 1024.0;
+            }
+        }
+
+        private static double Max(double? current, double candidate) =>
+            current.HasValue ? Math.Max(current.Value, candidate) : candidate;
+
+        private static string FormatRate(double kbps)
+        {
+            if (kbps >= 1024.0)
+            {
+                return $"{kbps / 1024.0:0.0}M";
+            }
+
+            return $"{kbps:0}K";
+        }
+
+        public TelemetrySnapshot ToSnapshot(bool isElevated)
+        {
+            double? cpuTemp = _cpuTempPkg ?? _cpuTempAvg ?? _cpuTempMax;
+            bool needsElevation = !isElevated && (!cpuTemp.HasValue || !_cpuPower.HasValue);
+
+            return new TelemetrySnapshot(
+                CpuLoad: _cpuLoad.HasValue ? $"{_cpuLoad.Value:0}%" : "--",
+                CpuTemp: cpuTemp.HasValue ? $"{cpuTemp.Value:0}°" : "--",
+                CpuPower: _cpuPower.HasValue ? $"{_cpuPower.Value:0}W" : "--",
+                CpuClock: _cpuClockMax.HasValue ? $"{_cpuClockMax.Value:0} MHz" : "--",
+                RamLoad: _ramLoad.HasValue ? $"{_ramLoad.Value:0}%" : "--",
+                RamUsed: _ramUsed.HasValue ? $"{_ramUsed.Value:0.0}G" : "--",
+                RamAvailable: _ramAvailable.HasValue ? $"{_ramAvailable.Value:0.0} GB" : "--",
+                GpuLoad: _gpuLoad.HasValue ? $"{_gpuLoad.Value:0}%" : "--",
+                GpuClock: _gpuClock.HasValue ? $"{_gpuClock.Value:0} MHz" : "--",
+                GpuTemp: _gpuTemp.HasValue ? $"{_gpuTemp.Value:0}°C" : "--",
+                DiskTemp: _diskTemp.HasValue ? $"{_diskTemp.Value:0}°C" : "--",
+                DiskRead: $"{FormatRate(_diskReadKbps)}/s",
+                DiskWrite: $"{FormatRate(_diskWriteKbps)}/s",
+                NetDown: FormatRate(_netDownKbps),
+                NetUp: FormatRate(_netUpKbps),
+                UpdatedAt: DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                IsOnline: true,
+                IsElevated: isElevated,
+                NeedsElevation: needsElevation,
+                CpuLoadPct: _cpuLoad,
+                RamLoadPct: _ramLoad,
+                GpuLoadPct: _gpuLoad);
+        }
+    }
+
+    private sealed class UpdateVisitor : IVisitor
+    {
+        public void VisitComputer(IComputer computer)
+        {
+            computer.Traverse(this);
+        }
+
+        public void VisitHardware(IHardware hardware)
+        {
+            hardware.Update();
+            foreach (IHardware subHardware in hardware.SubHardware)
+            {
+                subHardware.Accept(this);
+            }
+        }
+
+        public void VisitSensor(ISensor sensor) { }
+        public void VisitParameter(IParameter parameter) { }
     }
 }

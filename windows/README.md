@@ -543,6 +543,38 @@ dotnet --info
 dotnet dev-certs https --check --trust
 ```
 
+## SysBar
+
+SysBar (`sysbar/`) is a lightweight taskbar hardware monitor and tray app that
+embeds `LibreHardwareMonitorLib` directly — no separate Libre Hardware Monitor
+app or web server on port `8085` is required.
+
+CPU, RAM, GPU, disk throughput, and network metrics work immediately in standard
+mode. CPU temperature, CPU package power, and SSD temperature require
+Administrator privileges; when running unprivileged, the monitor window offers a
+one-click **Restart as Admin** action (which you can also dismiss).
+
+Install it per-user into `%LOCALAPPDATA%\SysBar` with a Start Menu shortcut and
+an **Installed apps** uninstall entry:
+
+```powershell
+.\sysbar\install.ps1 -Startup -Launch
+```
+
+- `-Startup` enables **Run on Windows startup**
+  (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\SysBar`). Re-running
+  `install.ps1` updates the existing startup entry automatically if present.
+- `-Launch` starts SysBar after publishing.
+- `.\sysbar\uninstall.ps1` removes the executable, shortcut, startup entry, and
+  Installed Apps registration. Add `-PurgeSettings` to also delete
+  `%LOCALAPPDATA%\SysBar\settings.json`.
+
+The tray icon menu and the monitor window's preferences button (gear icon)
+expose **Taskbar Overlay**, **Start Minimized**, **Minimize to Tray**,
+**Minimize on Close**, and **Run on Windows Startup**. SysBar enforces a single
+running instance; launching it again brings the existing monitor window to the
+front unless `--minimized` is passed.
+
 ## Daily use
 
 Format tracked JSON, JSONC, and Markdown files with the repository-pinned

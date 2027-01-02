@@ -11,13 +11,16 @@ namespace SysBar;
 public partial class MainWindow : Window
 {
     private static readonly SolidColorBrush LightForeground = CreateFrozenBrush(0xF3, 0xF3, 0xF3);
+    private static readonly SolidColorBrush LightMutedForeground = CreateFrozenBrush(0xB8, 0xF3, 0xF3, 0xF3);
     private static readonly SolidColorBrush DarkForeground = CreateFrozenBrush(0x1A, 0x1A, 0x1A);
+    private static readonly SolidColorBrush DarkMutedForeground = CreateFrozenBrush(0xB8, 0x1A, 0x1A, 0x1A);
 
     private readonly SensorClient _client = new();
     private readonly DispatcherTimer _timer;
     private readonly System.Windows.Controls.ContextMenu _contextMenu;
     private IntPtr _hwnd;
     private bool _isUpdating;
+    private bool _pollingStarted;
 
     internal event Action<TelemetrySnapshot>? SnapshotUpdated;
     public bool OverlayEnabled { get; set; } = true;
@@ -31,11 +34,7 @@ public partial class MainWindow : Window
         _timer.Tick += async (_, _) => await UpdateAsync();
 
         SourceInitialized += OnSourceInitialized;
-        Loaded += async (_, _) =>
-        {
-            await UpdateAsync();
-            _timer.Start();
-        };
+        Loaded += (_, _) => StartPolling();
         MouseLeftButtonUp += (_, _) =>
         {
             if (System.Windows.Application.Current is App app)
@@ -46,6 +45,24 @@ public partial class MainWindow : Window
         MouseRightButtonUp += OnRightButtonUp;
     }
 
+    public void StartPolling()
+    {
+        if (_pollingStarted)
+        {
+            return;
+        }
+
+        _pollingStarted = true;
+        _timer.Start();
+        _ = UpdateAsync();
+    }
+
+    public void DisposeClient()
+    {
+        _timer.Stop();
+        _client.Dispose();
+    }
+
     public void SetOverlayEnabled(bool enabled)
     {
         OverlayEnabled = enabled;
@@ -53,6 +70,11 @@ public partial class MainWindow : Window
         {
             Hide();
             return;
+        }
+
+        if (_hwnd == IntPtr.Zero)
+        {
+            Show();
         }
 
         PositionOnTaskbar();
@@ -98,24 +120,33 @@ public partial class MainWindow : Window
 
     private void ApplySnapshot(TelemetrySnapshot snapshot)
     {
-        CpuLoadText.Text = $"CPU {snapshot.CpuLoad}";
+        CpuLoadRun.Text = snapshot.CpuLoad;
         CpuTempText.Text = snapshot.CpuTemp;
         CpuPowerText.Text = snapshot.CpuPower;
-        RamLoadText.Text = $"RAM {snapshot.RamLoad}";
-        GpuLoadText.Text = $"GPU {snapshot.GpuLoad}";
+        RamLoadRun.Text = snapshot.RamLoad;
+        GpuLoadRun.Text = snapshot.GpuLoad;
         NetDownText.Text = snapshot.NetDown;
         NetUpText.Text = snapshot.NetUp;
         RamUsedText.Text = snapshot.RamUsed;
+
+        bool hideExtraCpu = snapshot.CpuTemp == "--" && snapshot.CpuPower == "--";
+        CpuTempText.Visibility = hideExtraCpu ? Visibility.Collapsed : Visibility.Visible;
+        CpuPowerText.Visibility = hideExtraCpu ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ApplyTheme()
     {
-        SolidColorBrush brush = NativeMethods.IsTaskbarLightTheme() ? DarkForeground : LightForeground;
+        bool isLight = NativeMethods.IsTaskbarLightTheme();
+        SolidColorBrush brush = isLight ? DarkForeground : LightForeground;
+        SolidColorBrush mutedBrush = isLight ? DarkMutedForeground : LightMutedForeground;
         CpuLoadText.Foreground = brush;
+        CpuPrefixRun.Foreground = mutedBrush;
         CpuTempText.Foreground = brush;
         CpuPowerText.Foreground = brush;
         RamLoadText.Foreground = brush;
+        RamPrefixRun.Foreground = mutedBrush;
         GpuLoadText.Foreground = brush;
+        GpuPrefixRun.Foreground = mutedBrush;
         NetDownText.Foreground = brush;
         NetUpText.Foreground = brush;
         NetDownArrow.Stroke = brush;
@@ -219,7 +250,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "taskmgr.exe")) { UseShellExecute = true });
         }
         catch
         {
@@ -227,9 +258,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b) =>
+        CreateFrozenBrush(0xFF, r, g, b);
+
+    private static SolidColorBrush CreateFrozenBrush(byte a, byte r, byte g, byte b)
     {
-        var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
         brush.Freeze();
         return brush;
     }
